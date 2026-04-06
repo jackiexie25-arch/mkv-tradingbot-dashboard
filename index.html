@@ -1,0 +1,3851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="Ryan Ramrao">
+<meta name="copyright" content="© 2026 Ryan Ramrao. MKV TradingBot. All rights reserved.">
+<meta name="application-name" content="MKV TradingBot v2">
+<!-- © 2026 Ryan Ramrao — MKV TradingBot. Proprietary software. Unauthorised redistribution prohibited. -->
+<title>MKV TradingBot</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── MKV TradingBot v2 — © 2026 Ryan Ramrao ─────────────────────────────── */
+:root {
+  --bg:           #05080F;
+  --surface:      rgba(255,255,255,0.035);
+  --surface-solid:#0A0D16;
+  --border:       rgba(255,255,255,0.07);
+  --border-bright:rgba(0,240,200,0.22);
+  --text:         #DDE4EF;
+  --muted:        #4A5568;
+  --accent:       #00F0C8;
+  --accent-dim:   rgba(0,240,200,0.08);
+  --accent-glow:  0 0 24px rgba(0,240,200,0.18);
+  --up:           #10B981;
+  --down:         #F43F5E;
+  --neutral:      #F59E0B;
+  --up-dim:       rgba(16,185,129,0.10);
+  --down-dim:     rgba(244,63,94,0.10);
+  --ff-mono:      'DM Mono', monospace;
+  --ff-sans:      'Inter', 'DM Sans', sans-serif;
+  --sidebar-w:    210px;
+  --topbar-h:     56px;
+  --radius:       14px;
+}
+
+/* ── Reset ───────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ff-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Particle canvas ─────────────────────────────────────────────────────── */
+#particleCanvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── App shell — sidebar + main ──────────────────────────────────────────── */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  position: fixed; left: 0; top: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  background: rgba(5,8,15,0.85);
+  border-right: 1px solid var(--border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  z-index: 200;
+  padding: 0;
+}
+.sidebar-brand {
+  padding: 22px 22px 16px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px; letter-spacing: 3px;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-brand span { color: var(--text); }
+.sidebar-nav {
+  flex: 1; display: flex; flex-direction: column;
+  padding: 16px 12px; gap: 4px;
+}
+.nav-btn {
+  display: flex; align-items: center; gap: 11px;
+  padding: 10px 14px; border-radius: 10px;
+  border: none; background: transparent;
+  color: var(--muted); font-family: var(--ff-sans);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer; text-align: left; width: 100%;
+  transition: all 0.18s ease;
+  position: relative;
+}
+.nav-btn svg { flex-shrink: 0; opacity: 0.6; transition: opacity 0.18s; }
+.nav-btn:hover { background: var(--accent-dim); color: var(--text); }
+.nav-btn:hover svg { opacity: 1; }
+.nav-btn.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.nav-btn.active svg { opacity: 1; stroke: var(--accent); }
+.sidebar-section-label {
+  font-family: var(--ff-mono); font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+  padding: 14px 14px 6px; opacity: 0.6;
+}
+.sidebar-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  font-family: var(--ff-mono); font-size: 9px;
+  color: var(--muted); letter-spacing: 0.5px;
+  line-height: 1.7;
+}
+.sidebar-status {
+  display: flex; align-items: center; gap: 7px;
+  margin-bottom: 10px;
+  font-family: var(--ff-mono); font-size: 10px;
+}
+
+/* ── Main area ───────────────────────────────────────────────────────────── */
+.main-area {
+  margin-left: var(--sidebar-w);
+  flex: 1; display: flex; flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ── Topbar ──────────────────────────────────────────────────────────────── */
+.topbar {
+  height: var(--topbar-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px;
+  background: rgba(5,8,15,0.70);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.topbar-left { font-family: var(--ff-mono); font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.status-badge {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--ff-mono); font-size: 11px;
+  padding: 5px 14px; border-radius: 20px;
+  border: 1px solid var(--border-bright);
+  background: var(--accent-dim);
+  color: var(--text);
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; }
+.status-dot.running { background: var(--accent); animation: pulse-dot 2s infinite; box-shadow: 0 0 6px var(--accent); }
+.status-dot.stopped { background: var(--down); }
+@keyframes pulse-dot {
+  0%,100%{ opacity:1; transform:scale(1); box-shadow: 0 0 6px var(--accent); }
+  50%{ opacity:0.5; transform:scale(0.85); box-shadow: 0 0 2px var(--accent); }
+}
+
+/* ── Container ───────────────────────────────────────────────────────────── */
+.container { padding: 28px 32px; position: relative; z-index: 1; }
+
+/* ── Controls ────────────────────────────────────────────────────────────── */
+.controls { display: flex; gap: 10px; margin-bottom: 28px; flex-wrap: wrap; align-items: center; }
+.btn {
+  padding: 9px 20px; border-radius: 9px; border: none;
+  font-family: var(--ff-sans); font-weight: 600; font-size: 12px;
+  cursor: pointer; transition: all 0.18s;
+  display: flex; align-items: center; gap: 7px; letter-spacing: 0.3px;
+}
+.btn-start {
+  background: var(--accent); color: #03100D;
+  box-shadow: 0 0 0 0 rgba(0,240,200,0);
+  transition: all 0.2s;
+}
+.btn-start:hover {
+  background: #00d4b0;
+  box-shadow: var(--accent-glow);
+  transform: translateY(-1px);
+}
+.btn-stop {
+  background: var(--down-dim); color: var(--down);
+  border: 1px solid rgba(244,63,94,0.25);
+}
+.btn-stop:hover { background: rgba(244,63,94,0.15); }
+.btn-ghost {
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--border-bright); background: var(--accent-dim); }
+.btn-accent {
+  background: transparent; color: var(--accent);
+  border: 1px solid rgba(0,240,200,0.25);
+}
+.btn-accent:hover { background: var(--accent-dim); border-color: var(--accent); }
+.btn-warn {
+  background: transparent; color: var(--neutral);
+  border: 1px solid rgba(245,158,11,0.25);
+}
+.btn-warn:hover { background: rgba(245,158,11,0.08); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.mode-badge {
+  font-family: var(--ff-mono); font-size: 10px;
+  padding: 5px 12px; border-radius: 6px;
+  background: var(--up-dim); color: var(--up);
+  border: 1px solid rgba(16,185,129,0.25);
+  margin-left: auto; letter-spacing: 1px;
+}
+.mode-badge.live { background: var(--down-dim); color: var(--down); border-color: rgba(244,63,94,0.2); }
+
+/* ── Stats grid ──────────────────────────────────────────────────────────── */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 26px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.2s, transform 0.18s, box-shadow 0.18s;
+  cursor: default;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.stat-card:hover {
+  border-color: var(--border-bright);
+  box-shadow: var(--accent-glow);
+}
+.stat-label {
+  font-family: var(--ff-mono); font-size: 9px;
+  color: var(--muted); text-transform: uppercase;
+  letter-spacing: 2px; margin-bottom: 10px;
+}
+.stat-value { font-family: 'Bebas Neue', sans-serif; font-size: 34px; letter-spacing: 1px; }
+.stat-value.up { color: var(--up); }
+.stat-value.down { color: var(--down); }
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+/* ── Grid ────────────────────────────────────────────────────────────────── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+@media (max-width: 1000px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* ── Panels ──────────────────────────────────────────────────────────────── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.panel:hover { border-color: rgba(0,240,200,0.12); }
+.panel-header {
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.panel-title {
+  font-family: var(--ff-mono); font-size: 10px;
+  text-transform: uppercase; letter-spacing: 2px;
+  color: var(--muted);
+}
+.panel-body { padding: 0; }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.table { width: 100%; border-collapse: collapse; }
+.table th {
+  font-family: var(--ff-mono); font-size: 9px;
+  color: var(--muted); text-transform: uppercase;
+  letter-spacing: 1.5px; padding: 10px 16px;
+  text-align: left; border-bottom: 1px solid var(--border);
+}
+.table td { padding: 11px 16px; font-size: 13px; border-bottom: 1px solid rgba(0,240,200,0.04); }
+.table tr:last-child td { border-bottom: none; }
+.table tr { transition: background 0.15s; }
+.table tr:hover td { background: rgba(0,240,200,0.03); }
+.ticker-badge {
+  font-family: var(--ff-mono); font-weight: 500; font-size: 13px;
+  color: var(--accent);
+}
+.pl-positive { color: var(--up); font-family: var(--ff-mono); }
+.pl-negative { color: var(--down); font-family: var(--ff-mono); }
+
+/* ── Signals ─────────────────────────────────────────────────────────────── */
+.signals-list { padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+.signal-item {
+  padding: 11px 14px; border-radius: 10px;
+  border: 1px solid var(--border);
+  display: flex; align-items: flex-start; gap: 11px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.signal-item.buy  { background: rgba(16,185,129,0.06);  border-color: rgba(16,185,129,0.20); }
+.signal-item.sell { background: rgba(244,63,94,0.06);   border-color: rgba(244,63,94,0.18); }
+.signal-item.hold { background: rgba(245,158,11,0.05);  border-color: rgba(245,158,11,0.15); }
+.signal-action { font-family: var(--ff-mono); font-size: 10px; font-weight: 500; min-width: 36px; letter-spacing: 1px; }
+.signal-action.buy  { color: var(--up); }
+.signal-action.sell { color: var(--down); }
+.signal-action.hold { color: var(--neutral); }
+.signal-ticker { font-family: var(--ff-mono); font-size: 13px; font-weight: 500; min-width: 52px; color: var(--text); }
+.signal-reason { font-size: 12px; color: var(--muted); line-height: 1.55; flex: 1; }
+.signal-conf   { font-family: var(--ff-mono); font-size: 10px; color: var(--muted); min-width: 36px; text-align: right; }
+
+/* ── Log ─────────────────────────────────────────────────────────────────── */
+.log-container { padding: 14px 16px; max-height: 300px; overflow-y: auto; font-family: var(--ff-mono); font-size: 11px; line-height: 1.9; }
+.log-line         { color: #3A4558; }
+.log-line.info    { color: #64748B; }
+.log-line.warning { color: var(--neutral); }
+.log-line.error   { color: var(--down); }
+.log-line.buy     { color: var(--up); }
+.log-line.sell    { color: var(--down); }
+
+/* ── History ─────────────────────────────────────────────────────────────── */
+.history-list { padding: 10px; display: flex; flex-direction: column; gap: 5px; max-height: 300px; overflow-y: auto; }
+.history-item {
+  padding: 9px 14px; border-radius: 8px;
+  background: rgba(0,240,200,0.025);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px; font-size: 12px;
+  transition: border-color 0.15s;
+}
+.history-item:hover { border-color: var(--border-bright); }
+.history-date { font-family: var(--ff-mono); font-size: 10px; color: var(--muted); min-width: 130px; }
+.empty-state { padding: 40px; text-align: center; color: var(--muted); font-size: 13px; letter-spacing: 0.3px; }
+
+/* ── Settings ────────────────────────────────────────────────────────────── */
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 14px; }
+.setting-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(0,240,200,0.025); border-radius: 7px; border: 1px solid var(--border); }
+.setting-key { font-family: var(--ff-mono); font-size: 10px; color: var(--muted); }
+.setting-val { font-family: var(--ff-mono); font-size: 10px; color: var(--text); }
+
+/* ── Toast ───────────────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--surface-solid); border: 1px solid var(--border-bright);
+  padding: 12px 20px; border-radius: 10px;
+  font-size: 13px; z-index: 1000;
+  transform: translateY(100px); opacity: 0;
+  transition: all 0.3s; backdrop-filter: blur(12px);
+  box-shadow: var(--accent-glow);
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── Sidebar sub-tab buttons (research panel) ────────────────────────────── */
+.res-sub-btn {
+  flex: 1; font-family: var(--ff-mono); font-size: 10px;
+  padding: 10px 4px; background: none; border: none;
+  border-right: 1px solid var(--border); color: var(--muted);
+  cursor: pointer; letter-spacing: 1px; text-transform: uppercase;
+  transition: all 0.15s;
+}
+.res-sub-btn:last-child { border-right: none; }
+.res-sub-btn.active { background: var(--accent-dim); color: var(--accent); }
+.res-sub-btn:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.03); }
+
+/* ── Legacy tab-nav-btn (kept for JS compat — hidden, nav-btn used instead) */
+.tab-nav-btn { display: none; }
+
+/* ── Stagger fade-in animation ───────────────────────────────────────────── */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.stagger-row { animation: fadeSlideIn 0.35s ease both; }
+
+/* ── Confidence bar ──────────────────────────────────────────────────────── */
+.conf-bar-wrap { background: rgba(255,255,255,0.06); border-radius: 3px; height: 3px; width: 60px; overflow: hidden; margin-top: 4px; }
+.conf-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.6s ease; }
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,240,200,0.15); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,240,200,0.30); }
+
+/* ── App footer ──────────────────────────────────────────────────────────── */
+.app-footer {
+  padding: 18px 32px; margin-top: auto;
+  border-top: 1px solid var(--border);
+  font-family: var(--ff-mono); font-size: 9px;
+  color: var(--muted); letter-spacing: 1px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+
+/* ── 3D card tilt (applied via JS) ──────────────────────────────────────── */
+.tilt-card { transform-style: preserve-3d; will-change: transform; }
+
+/* ── Markets tab controls ────────────────────────────────────────────────── */
+.mkt-period-btn {
+  background: transparent; border: none;
+  padding: 7px 16px; font-family: var(--ff-mono); font-size: 10px;
+  letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.mkt-period-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.mkt-period-btn.active { color: var(--accent); background: var(--accent-dim); }
+
+/* ── Ticker toggle pills ─────────────────────────────────────────────────── */
+.mkt-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 20px; cursor: pointer;
+  border: 1.5px solid; font-family: var(--ff-mono); font-size: 10px;
+  font-weight: 500; transition: all 0.18s; white-space: nowrap;
+  user-select: none;
+}
+.mkt-pill:hover { filter: brightness(1.15); transform: translateY(-1px); }
+.mkt-pill.off {
+  opacity: 0.3; filter: grayscale(0.8);
+}
+.mkt-pill.off:hover { opacity: 0.55; filter: grayscale(0.4); transform: translateY(-1px); }
+.mkt-pill-bar {
+  display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+  padding: 12px 0 4px;
+}
+.mkt-pill-controls {
+  display: flex; gap: 8px; align-items: center;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+}
+.mkt-ctrl-btn {
+  background: transparent; border: 1px solid var(--border); border-radius: 7px;
+  padding: 5px 12px; font-family: var(--ff-mono); font-size: 10px;
+  letter-spacing: 0.5px; color: var(--muted); cursor: pointer; transition: all 0.15s;
+}
+.mkt-ctrl-btn:hover { color: var(--text); border-color: var(--border-bright); }
+
+/* ── Display settings ────────────────────────────────────────────────────── */
+.disp-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+}
+.disp-label {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--ff-mono); font-size: 11px; color: var(--muted);
+  min-width: 100px;
+}
+.disp-slider {
+  flex: 1; -webkit-appearance: none; height: 4px;
+  border-radius: 2px; background: var(--border); outline: none; cursor: pointer;
+}
+.disp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); cursor: pointer; border: 2px solid var(--bg);
+  box-shadow: 0 0 6px var(--accent);
+}
+.disp-val {
+  font-family: var(--ff-mono); font-size: 10px; color: var(--accent);
+  min-width: 38px; text-align: right;
+}
+.disp-reset {
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 14px; padding: 0 2px; transition: color 0.15s;
+}
+.disp-reset:hover { color: var(--accent); }
+.accent-swatch {
+  width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid transparent;
+  cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+}
+.accent-swatch:hover { transform: scale(1.18); }
+.accent-swatch.active { border-color: #fff; transform: scale(1.1); }
+/* Toggle switch */
+.toggle-switch { position: relative; display: inline-block; width: 40px; height: 22px; cursor: pointer; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute; inset: 0; border-radius: 22px;
+  background: var(--border); transition: background 0.2s;
+}
+.toggle-track::before {
+  content: ''; position: absolute; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; top: 3px; left: 3px;
+  transition: transform 0.2s;
+}
+.toggle-switch input:checked + .toggle-track { background: var(--accent); }
+.toggle-switch input:checked + .toggle-track::before { transform: translateX(18px); }
+
+/* ── 3D depth chart stage ────────────────────────────────────────────────── */
+.chart-stage {
+  perspective: 1100px;
+  perspective-origin: 50% 30%;
+}
+.chart-3d-wrap {
+  transform: rotateX(6deg);
+  transform-origin: center bottom;
+  transform-style: preserve-3d;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  transition: transform 0.3s ease;
+}
+.chart-3d-wrap::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0; height: 35%;
+  background: linear-gradient(to top, rgba(5,8,15,0.55), transparent);
+  pointer-events: none;
+  border-radius: 0 0 10px 10px;
+}
+.chart-3d-wrap:hover { transform: rotateX(2deg); }
+
+/* (individual mini-chart grid removed — all positions on one interactive chart) */
+</style>
+</head>
+<body>
+<canvas id="particleCanvas"></canvas>
+
+<div class="app-shell">
+<!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-brand">MKV <span>TradingBot</span></div>
+  <div class="sidebar-nav">
+    <div class="sidebar-section-label">Navigation</div>
+    <button class="nav-btn active" id="tabBtn-dashboard" onclick="switchMainTab('dashboard')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-btn" id="tabBtn-research" onclick="switchMainTab('research')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Research
+    </button>
+    <button class="nav-btn" id="tabBtn-analytics" onclick="switchMainTab('analytics')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Analytics
+    </button>
+    <button class="nav-btn" id="tabBtn-markets" onclick="switchMainTab('markets')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Markets
+    </button>
+    <button class="nav-btn" id="tabBtn-display" onclick="switchMainTab('display')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Display
+    </button>
+    <div class="sidebar-section-label" style="margin-top:12px">System</div>
+    <div class="sidebar-status">
+      <div class="status-dot stopped" id="sidebarDot"></div>
+      <span id="sidebarStatus" style="font-size:10px;color:var(--muted)">CHECKING</span>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    MKV TradingBot v2<br>
+    &copy; 2026 Ryan Ramrao<br>
+    All rights reserved.
+  </div>
+</aside>
+
+<!-- ── Main area ──────────────────────────────────────────────────────── -->
+<div class="main-area">
+<header class="topbar">
+  <span class="topbar-left">MKV / <span id="currentTabLabel" style="color:var(--text)">Dashboard</span></span>
+  <div class="topbar-right">
+    <div id="statusBadge" class="status-badge">
+      <div class="status-dot stopped" id="statusDot"></div>
+      <span id="statusText">CHECKING...</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn btn-start" onclick="startBot()" id="btnStart">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+      Start Bot
+    </button>
+    <button class="btn btn-stop" onclick="stopBot()" id="btnStop">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+      Stop Bot
+    </button>
+    <button class="btn btn-ghost" onclick="refreshAll()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Refresh
+    </button>
+    <button class="btn btn-accent" onclick="analyseNow()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      Analyse
+    </button>
+    <button class="btn btn-warn" onclick="runBacktest()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Backtest
+    </button>
+    <button class="btn btn-accent" onclick="generateReport('daily')">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Daily Report
+    </button>
+    <button class="btn btn-warn" onclick="generateReport('weekly')">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Weekly Report
+    </button>
+    <div class="mode-badge" id="modeBadge">PAPER TRADING</div>
+  </div>
+
+  <!-- Tab nav moved to sidebar -->
+
+  <!-- ── DASHBOARD TAB CONTENT ──────────────────────────────────────────── -->
+  <div id="mainTab-dashboard">
+
+  <!-- Dry Run Report panel (hidden until analysis runs) -->
+  <div id="dryRunPanel" style="display:none;margin-bottom:20px">
+    <div class="panel">
+      <div class="panel-header" style="border-bottom:1px solid rgba(59,130,246,0.06)">
+        <div class="panel-title">🔬 Dry Run Report <span id="drLiveBadge" style="font-size:10px;padding:3px 8px;border-radius:4px;background:rgba(59,130,246,0.15);color:var(--accent);margin-left:8px;animation:pulse 1.5s infinite">● RUNNING</span></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span id="drTimestamp" style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)"></span>
+          <button onclick="document.getElementById('dryRunPanel').style.display='none'" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px">✕</button>
+        </div>
+      </div>
+
+      <!-- Live log -->
+      <div id="drLogSection" style="padding:12px 16px">
+        <div style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">PROGRESS LOG</div>
+        <div id="drLog" style="font-family:var(--ff-mono);font-size:11px;color:#64748B;height:140px;overflow-y:auto;background:rgba(0,0,0,0.2);border-radius:6px;padding:10px;line-height:1.7"></div>
+      </div>
+
+      <!-- Report (shown when complete) -->
+      <div id="drReportSection" style="display:none;padding:0 16px 16px">
+
+        <!-- Summary bar -->
+        <div id="drSummaryBar" style="padding:10px 14px;background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.2);border-radius:8px;margin-bottom:16px;font-size:12px;color:var(--accent)"></div>
+
+        <!-- Stats row -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px" id="drStatRow"></div>
+
+        <!-- Would-execute trades -->
+        <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">WOULD EXECUTE</div>
+        <div id="drExecute" style="margin-bottom:16px"></div>
+
+        <!-- Exit candidates -->
+        <div id="drExitSection" style="display:none;margin-bottom:16px">
+          <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">WOULD EXIT</div>
+          <div id="drExits"></div>
+        </div>
+
+        <!-- Skipped signals -->
+        <div id="drSkipSection" style="display:none">
+          <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">SKIPPED SIGNALS</div>
+          <div id="drSkips" style="font-family:var(--ff-mono);font-size:11px;color:#64748B"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card">
+      <div class="stat-label">Portfolio Value</div>
+      <div class="stat-value" id="portfolioValue">—</div>
+      <div class="stat-sub" id="portfolioSub">Loading...</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Cash Available</div>
+      <div class="stat-value" id="cashValue">—</div>
+      <div class="stat-sub">Available to trade</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Unrealised P&L</div>
+      <div class="stat-value" id="plValue">—</div>
+      <div class="stat-sub">Open positions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Open Positions</div>
+      <div class="stat-value" id="posCount">—</div>
+      <div class="stat-sub">Active holdings</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Net P&L vs Start</div>
+      <div class="stat-value" id="netPnlValue">—</div>
+      <div class="stat-sub" id="netPnlSub">vs $100k starting balance</div>
+    </div>
+  </div>
+
+  <!-- Positions & Signals -->
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Open Positions</div>
+      </div>
+      <div class="panel-body">
+        <table class="table" id="positionsTable">
+          <thead><tr><th>Ticker</th><th>Qty</th><th>Price</th><th>Value</th><th>P&L</th></tr></thead>
+          <tbody id="positionsBody"><tr><td colspan="5" class="empty-state">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Latest AI Signals</div>
+      </div>
+      <div class="panel-body">
+        <div class="signals-list" id="signalsList">
+          <div class="empty-state">Start the bot to see signals</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sector Scout — Dynamic Watchlist Picks -->
+  <div class="panel" style="margin-bottom:20px" id="sectorScoutPanel">
+    <div class="panel-header">
+      <div class="panel-title">🔭 Sector Scout <span style="font-size:10px;font-weight:400;color:var(--muted);margin-left:6px">dynamic watchlist · Tue + Thu 08:50 ET · 0 AI tokens</span></div>
+      <span id="sectorScoutAge" style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)"></span>
+    </div>
+    <div id="sectorScoutContent" style="padding:14px 20px">
+      <div class="empty-state">Runs Tuesday + Thursday pre-market — loading…</div>
+    </div>
+  </div>
+
+  <!-- Sector Macro Outlook — Forward-looking, macro-context aware -->
+  <div class="panel" style="margin-bottom:20px" id="sectorOutlookPanel">
+    <div class="panel-header">
+      <div class="panel-title">📊 Sector Macro Outlook <span style="font-size:10px;font-weight:400;color:var(--muted);margin-left:6px">forward-looking · macro-context · 0 AI tokens</span></div>
+      <span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">based on VIX, rates, oil, inflation, market regime</span>
+    </div>
+    <div id="sectorOutlookContent" style="padding:14px 20px">
+      <div class="empty-state">Loading sector outlook…</div>
+    </div>
+  </div>
+
+  <!-- Sector AI Analysis — Brief overview + company picks for top 5 sectors -->
+  <div class="panel" style="margin-bottom:20px" id="sectorAIPanel">
+    <div class="panel-header">
+      <div class="panel-title">🔬 Sector AI Analysis <span style="font-size:10px;font-weight:400;color:var(--muted);margin-left:6px">top 5 sectors · overview + company picks</span></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span id="sectorAIAge" style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)"></span>
+        <button class="btn btn-refresh" id="sectorAIBtn" onclick="runSectorAnalysis()" style="font-size:11px;padding:4px 12px">🔬 Run Analysis</button>
+      </div>
+    </div>
+    <div id="sectorAIContent" style="padding:14px 20px">
+      <div class="empty-state">Click "Run Analysis" to get an AI-generated sector overview with company picks (~15s, uses AI tokens)</div>
+    </div>
+  </div>
+
+  <!-- Macro Regime & Sector Rotation -->
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">🌍 Market Regime</div></div>
+      <div style="padding:16px" id="macroPanel">
+        <div class="empty-state">Loading market regime...</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">🔄 Sector Rotation (30d)</div></div>
+      <div style="padding:12px" id="sectorPanel">
+        <div class="empty-state">Loading sector data...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backtest Results -->
+  <div class="panel" id="backtestPanel" style="margin-bottom:20px;display:none">
+    <div class="panel-header">
+      <div class="panel-title">📈 Backtest Results</div>
+      <button onclick="document.getElementById('backtestPanel').style.display='none'" style="background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:16px">✕</button>
+    </div>
+    <div style="padding:16px;font-family:var(--ff-mono);font-size:12px;white-space:pre" id="backtestResults">
+      Running backtest...
+    </div>
+  </div>
+
+  <!-- Portfolio Chart -->
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-header">
+      <div class="panel-title">Portfolio Performance vs S&P 500</div>
+      <div style="display:flex;gap:16px;align-items:center">
+        <span style="font-family:var(--ff-mono);font-size:10px;color:var(--accent)">── Your Portfolio</span>
+        <span style="font-family:var(--ff-mono);font-size:10px;color:#3B82F6">── S&P 500 (normalised)</span>
+        <select id="chartRange" onchange="refreshChart()" style="background:var(--bg);border:1px solid var(--border-bright);color:var(--muted);padding:4px 8px;border-radius:6px;font-family:var(--ff-mono);font-size:10px">
+          <option value="7">7 days</option>
+          <option value="14">14 days</option>
+          <option value="30" selected>30 days</option>
+          <option value="90">90 days</option>
+        </select>
+        <button onclick="switchMainTab('analytics')" style="background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);padding:4px 12px;border-radius:6px;font-family:var(--ff-mono);font-size:10px;cursor:pointer">⏪ Replay →</button>
+      </div>
+    </div>
+    <div style="padding:20px">
+      <canvas id="portfolioChart" height="120"></canvas>
+    </div>
+  </div>
+
+  <!-- Options Tab -->
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-header">
+      <div class="panel-title">🎯 Options Positions</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="optionsEnabledBadge" style="font-family:var(--ff-mono);font-size:10px;padding:4px 10px;border-radius:6px;background:var(--down-dim);color:var(--down);border:1px solid rgba(255,77,109,0.2)">OPTIONS DISABLED</span>
+        <button class="btn btn-refresh" onclick="toggleOptions()" style="font-size:11px;padding:6px 14px" id="btnToggleOptions">Enable Options</button>
+      </div>
+    </div>
+    <div style="padding:16px">
+      <!-- Options explanation -->
+      <div id="optionsExplainer" style="margin-bottom:16px;padding:14px;background:rgba(59,130,246,0.04);border:1px solid rgba(59,130,246,0.12);border-radius:8px;font-size:12px;color:#64748B;line-height:1.7">
+        <strong style="color:var(--accent)">How options work in this bot:</strong><br>
+        🟢 <strong>CALL</strong> — Bought when AI gives BUY signal ≥75% confidence. Strike 5% above current price. Profits if stock rises.<br>
+        🔴 <strong>PUT</strong> — Bought when AI gives SELL signal ≥75% confidence. Strike 5% below current price. Profits if stock falls.<br>
+        ↕️ <strong>STRADDLE</strong> — Bought when confidence is 50-65% but deep score ≥65. Buys both CALL and PUT at same strike. Profits if stock moves significantly either way.<br>
+        📅 <strong>Expiry</strong> — All options target 30-45 day expiry. Options within 3 days of expiry are automatically closed.
+      </div>
+      <!-- Options positions table -->
+      <table class="table" id="optionsTable">
+        <thead><tr><th>Contract</th><th>Strategy</th><th>Qty</th><th>Price</th><th>Value</th><th>P&L</th></tr></thead>
+        <tbody id="optionsBody"><tr><td colspan="6"><div class="empty-state">No open options positions</div></td></tr></tbody>
+      </table>
+    </div>
+    <!-- Options history -->
+    <div class="panel-header" style="border-top:1px solid var(--border)">
+      <div class="panel-title">Options Trade History</div>
+    </div>
+    <div class="history-list" id="optionsHistoryList" style="max-height:200px;overflow-y:auto;padding:12px">
+      <div class="empty-state">No options trades yet</div>
+    </div>
+  </div>
+
+  <!-- Congress Positions -->
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-header">
+      <div class="panel-title">🏛️ Congress Positions</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="congressCountBadge" style="font-family:var(--ff-mono);font-size:10px;padding:4px 10px;border-radius:6px;background:rgba(59,130,246,0.08);color:#3B82F6;border:1px solid rgba(59,130,246,0.2)">0 / 6 slots</span>
+      </div>
+    </div>
+    <div style="padding:12px 16px 8px;font-size:12px;color:#64748B;background:rgba(59,130,246,0.04);border-bottom:1px solid var(--border)">
+      Positions triggered by <strong style="color:#3B82F6">congressional stock disclosures</strong>. Scored on politician profile, committee alignment, and clustering. Capped at 2% per position, max 6 active.
+    </div>
+    <table class="table" id="congressTable">
+      <thead><tr><th>Ticker</th><th>Qty</th><th>Price</th><th>Value</th><th>P&L</th><th>Est. Hold Left</th></tr></thead>
+      <tbody id="congressBody"><tr><td colspan="6"><div class="empty-state">No congress-triggered positions open</div></td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- Insider Positions -->
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-header">
+      <div class="panel-title">🕵️ Insider Positions</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="insiderCountBadge" style="font-family:var(--ff-mono);font-size:10px;padding:4px 10px;border-radius:6px;background:rgba(59,130,246,0.08);color:var(--accent);border:1px solid rgba(59,130,246,0.2)">0 / 7 slots</span>
+      </div>
+    </div>
+    <div style="padding:12px 16px 8px;font-size:12px;color:#64748B;background:rgba(240,180,41,0.04);border-bottom:1px solid var(--border)">
+      Positions triggered by <strong style="color:var(--neutral)">OpenInsider</strong> significant buying signals. Capped at 2.5% per position, max 7 active.
+    </div>
+    <table class="table" id="insiderTable">
+      <thead><tr><th>Ticker</th><th>Qty</th><th>Price</th><th>Value</th><th>P&L</th></tr></thead>
+      <tbody id="insiderBody"><tr><td colspan="5"><div class="empty-state">No insider-triggered positions open</div></td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- Trade History & Log -->
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Trade History</div>
+      </div>
+      <div class="panel-body">
+        <div class="history-list" id="historyList">
+          <div class="empty-state">No trades yet</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Live Log</div>
+      </div>
+      <div class="panel-body">
+        <div class="log-container" id="logContainer">
+          <div class="empty-state">No log entries yet</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="panel" style="margin-top:20px">
+    <div class="panel-header">
+      <div class="panel-title">Current Settings</div>
+    </div>
+    <div class="settings-grid" id="settingsGrid">Loading...</div>
+  </div>
+</div><!-- end mainTab-dashboard -->
+
+<!-- ── RESEARCH TAB CONTENT ────────────────────────────────────────────────── -->
+<div id="mainTab-research" style="display:none">
+
+  <!-- ── SUB-TAB NAV ──────────────────────────────────────────────────────── -->
+  <div style="display:flex;gap:0;margin-bottom:20px;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden">
+    <button class="res-sub-btn active" id="resTab-stock"   onclick="switchResTab('stock')">🔍 Stock Research</button>
+    <button class="res-sub-btn"        id="resTab-sector"  onclick="switchResTab('sector')">📊 Sector Analysis</button>
+    <button class="res-sub-btn"        id="resTab-social"  onclick="switchResTab('social')">📱 Social &amp; Twitter</button>
+  </div>
+
+  <!-- ══════════════ STOCK RESEARCH SUB-TAB ══════════════ -->
+  <div id="resContent-stock">
+
+    <!-- Search bar -->
+    <div class="panel" style="margin-bottom:20px">
+      <div style="padding:20px">
+        <div style="font-family:var(--ff-mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:12px">🔍 Stock / ETF Research</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input id="researchTickerInput" type="text" placeholder="Enter ticker — e.g. AAPL, CBA.AX, SPY, VAS.AX"
+            style="flex:1;background:rgba(59,130,246,0.04);border:1px solid var(--border-bright);border-radius:8px;padding:10px 14px;font-family:var(--ff-mono);font-size:13px;color:var(--text);outline:none"
+            onkeydown="if(event.key==='Enter')runResearch()" />
+          <button class="btn btn-refresh" id="researchBtn" onclick="runResearch()" style="padding:10px 20px;font-size:13px;color:var(--accent);border-color:rgba(59,130,246,0.35)">Analyse →</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">US stocks: <b>AAPL MSFT NVDA SPY</b> &nbsp;|&nbsp; AU (ASX) stocks: add <b>.AX</b> suffix — e.g. <b>CBA.AX BHP.AX VAS.AX</b></div>
+      </div>
+    </div>
+
+    <!-- Loading state -->
+    <div id="researchLoading" style="display:none;text-align:center;padding:60px;color:var(--muted);font-family:var(--ff-mono);font-size:12px">
+      <div style="font-size:28px;margin-bottom:16px;animation:pulse 1.5s infinite">📊</div>
+      Fetching data + generating analyst report…<br>
+      <span style="font-size:10px;margin-top:8px;display:block">This takes ~15 seconds</span>
+    </div>
+
+    <!-- Results -->
+    <div id="researchResults" style="display:none">
+
+      <!-- Header card -->
+      <div class="panel" style="margin-bottom:16px">
+        <div style="padding:20px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+            <div>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                <span id="rTicker" style="font-family:var(--ff-mono);font-size:22px;font-weight:700;color:var(--accent)"></span>
+                <span id="rExchange" style="font-family:var(--ff-mono);font-size:10px;padding:3px 8px;border-radius:4px;background:rgba(59,130,246,0.05);color:var(--muted)"></span>
+                <span id="rType" style="font-family:var(--ff-mono);font-size:10px;padding:3px 8px;border-radius:4px;background:rgba(59,130,246,0.12);color:#3B82F6"></span>
+              </div>
+              <div id="rName" style="font-size:16px;color:var(--text);margin-top:4px"></div>
+              <div id="rSector" style="font-size:12px;color:var(--muted);margin-top:2px"></div>
+            </div>
+            <div style="text-align:right">
+              <div style="display:flex;align-items:baseline;gap:8px">
+                <span id="rPrice" style="font-size:28px;font-weight:700;color:var(--text)"></span>
+                <span id="rChange" style="font-family:var(--ff-mono);font-size:13px"></span>
+              </div>
+              <div id="rMktCap" style="font-size:11px;color:var(--muted);font-family:var(--ff-mono);margin-top:2px"></div>
+            </div>
+          </div>
+
+          <!-- Verdict banner -->
+          <div id="rVerdict" style="margin-top:16px;padding:14px 18px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <div>
+              <div id="rVerdictLabel" style="font-family:var(--ff-mono);font-size:14px;font-weight:700;letter-spacing:2px"></div>
+              <div id="rVerdictReason" style="font-size:12px;margin-top:4px;opacity:0.85"></div>
+            </div>
+            <div style="text-align:right">
+              <div id="rScore" style="font-family:var(--ff-mono);font-size:20px;font-weight:700"></div>
+              <div style="font-size:10px;color:inherit;opacity:0.7;font-family:var(--ff-mono)">/ 10</div>
+            </div>
+          </div>
+
+          <!-- 52-week range bar -->
+          <div style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;font-family:var(--ff-mono);font-size:10px;color:var(--muted);margin-bottom:6px">
+              <span id="r52Low"></span><span style="color:var(--text)">52-WEEK RANGE</span><span id="r52High"></span>
+            </div>
+            <div style="background:rgba(59,130,246,0.05);border-radius:4px;height:6px;position:relative">
+              <div id="r52Bar" style="position:absolute;left:0;top:0;height:100%;background:var(--accent);border-radius:4px;transition:width 0.5s"></div>
+              <div id="r52Dot" style="position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);transform:translateX(-50%);transition:left 0.5s"></div>
+            </div>
+          </div>
+
+          <!-- Sparkline -->
+          <div style="margin-top:16px">
+            <canvas id="researchSparkline" height="50"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-column metrics grid -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px" id="rMetricsGrid">
+        <!-- Valuation -->
+        <div class="panel">
+          <div style="padding:16px">
+            <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">📐 Valuation</div>
+            <div id="rValuation"></div>
+          </div>
+        </div>
+        <!-- Growth -->
+        <div class="panel">
+          <div style="padding:16px">
+            <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">📈 Growth &amp; Margins</div>
+            <div id="rGrowth"></div>
+          </div>
+        </div>
+        <!-- Health -->
+        <div class="panel">
+          <div style="padding:16px">
+            <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">🏦 Financial Health</div>
+            <div id="rHealth"></div>
+          </div>
+        </div>
+        <!-- Technical -->
+        <div class="panel">
+          <div style="padding:16px">
+            <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">📉 Technical</div>
+            <div id="rTechnical"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analyst consensus + price target -->
+      <div class="panel" style="margin-bottom:16px" id="rConsensusPanel">
+        <div style="padding:16px">
+          <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px">👥 Analyst Consensus &amp; Price Target</div>
+          <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+            <div id="rConsensusBar" style="flex:1;min-width:200px"></div>
+            <div id="rPriceTarget" style="min-width:160px;text-align:right"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Macro context -->
+      <div class="panel" style="margin-bottom:16px">
+        <div style="padding:16px">
+          <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">🌍 Macro &amp; Regime Context</div>
+          <div id="rMacro"></div>
+        </div>
+      </div>
+
+      <!-- AI Analyst Report -->
+      <div class="panel" style="margin-bottom:16px">
+        <div style="padding:20px">
+          <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px">🤖 AI Analyst Report</div>
+          <div id="rAIReport"></div>
+        </div>
+      </div>
+
+      <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-align:right;margin-top:8px" id="rGeneratedAt"></div>
+    </div><!-- end researchResults -->
+
+    <!-- Error state -->
+    <div id="researchError" style="display:none;padding:20px;background:rgba(255,77,109,0.05);border:1px solid rgba(255,77,109,0.2);border-radius:8px;color:var(--down);font-family:var(--ff-mono);font-size:12px"></div>
+
+  </div><!-- end resContent-stock -->
+
+  <!-- ══════════════ SECTOR ANALYSIS SUB-TAB ══════════════ -->
+  <div id="resContent-sector" style="display:none">
+    <div class="panel" style="margin-bottom:20px" id="resSectorScoutPanel">
+      <div class="panel-header">
+        <div class="panel-title">🔭 Sector Scout <span style="font-size:10px;font-weight:400;color:var(--muted);margin-left:6px">dynamic watchlist · Tue + Thu 08:50 ET</span></div>
+        <span id="resSectorScoutAge" style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)"></span>
+      </div>
+      <div id="resSectorScoutContent" style="padding:14px 20px"><div class="empty-state">Loading…</div></div>
+    </div>
+    <div class="panel" style="margin-bottom:20px">
+      <div class="panel-header">
+        <div class="panel-title">📊 Sector Macro Outlook <span style="font-size:10px;font-weight:400;color:var(--muted);margin-left:6px">forward-looking · macro-aware</span></div>
+      </div>
+      <div id="resSectorOutlookContent" style="padding:14px 20px"><div class="empty-state">Loading…</div></div>
+    </div>
+    <div class="panel" style="margin-bottom:20px">
+      <div class="panel-header">
+        <div class="panel-title">🔬 Sector AI Analysis <span style="font-size:10px;font-weight:400;color:var(--muted);margin-left:6px">top 5 sectors · AI overview + picks</span></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span id="resSectorAIAge" style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)"></span>
+          <button class="btn btn-refresh" onclick="runSectorAnalysis()" style="font-size:11px;padding:4px 12px">🔬 Run Analysis</button>
+        </div>
+      </div>
+      <div id="resSectorAIContent" style="padding:14px 20px"><div class="empty-state">Click Run Analysis to generate AI sector overview (~15s)</div></div>
+    </div>
+  </div><!-- end resContent-sector -->
+
+  <!-- ══════════════ SOCIAL / TWITTER SUB-TAB ══════════════ -->
+  <div id="resContent-social" style="display:none">
+    <div class="panel" style="margin-bottom:20px">
+      <div style="padding:16px 20px">
+        <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">📱 Social Sentiment Search</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input id="socialTickerInput" type="text" placeholder="Enter ticker — e.g. AAPL, BHP.AX"
+            style="flex:1;background:rgba(59,130,246,0.04);border:1px solid var(--border-bright);border-radius:8px;padding:10px 14px;font-family:var(--ff-mono);font-size:13px;color:var(--text);outline:none"
+            onkeydown="if(event.key==='Enter')runSocialSearch()" />
+          <button class="btn btn-refresh" onclick="runSocialSearch()" style="padding:10px 20px;font-size:13px;color:#3B82F6;border-color:rgba(59,130,246,0.3)">Search →</button>
+        </div>
+      </div>
+    </div>
+    <div id="socialLoading" style="display:none;text-align:center;padding:40px;color:var(--muted);font-family:var(--ff-mono);font-size:12px">
+      <div style="font-size:24px;animation:pulse 1.5s infinite;margin-bottom:10px">📱</div>Fetching Reddit + Twitter/X + RSS sentiment…
+    </div>
+    <div id="socialResults" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
+        <div class="panel"><div style="padding:16px">
+          <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">🤖 Reddit</div>
+          <div id="socialReddit"></div>
+        </div></div>
+        <div class="panel"><div style="padding:16px">
+          <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">🐦 Twitter / X</div>
+          <div id="socialTwitter"></div>
+        </div></div>
+        <div class="panel"><div style="padding:16px">
+          <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">📰 RSS Headlines</div>
+          <div id="socialRSS"></div>
+        </div></div>
+      </div>
+      <div class="panel">
+        <div style="padding:16px">
+          <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">📊 Sentiment Summary</div>
+          <div id="socialSummary"></div>
+        </div>
+      </div>
+    </div>
+    <div id="socialError" style="display:none;padding:16px;color:var(--down);font-family:var(--ff-mono);font-size:12px"></div>
+  </div><!-- end resContent-social -->
+
+</div><!-- end mainTab-research -->
+
+<!-- ── ANALYTICS TAB CONTENT ─────────────────────────────────────────────── -->
+<div id="mainTab-analytics" style="display:none">
+  <style>
+    /* Analytics tab extras */
+    .v2-pill { display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;font-family:var(--ff-mono); }
+    .v2-pill.strong   { background:#14532d;color:#bbf7d0; }
+    .v2-pill.medium   { background:#78350f;color:#fde68a; }
+    .v2-pill.weak     { background:#44403c;color:#d6d3d1; }
+    .v2-pill.none     { background:#3f3f46;color:#a1a1aa; }
+    .v2-pill.upgrade  { background:#14532d;color:#bbf7d0; }
+    .v2-pill.downgrade{ background:#7f1d1d;color:#fecaca; }
+    .v2-pill.neutral  { background:#1e3a5f;color:#bfdbfe; }
+    .v2-kv { display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px; }
+    .v2-kv .k { color:var(--muted); }
+  </style>
+
+  <!-- Overview stat cards -->
+  <div class="stats-grid" id="v2-overview-stats" style="margin-bottom:20px">
+    <div class="stat-card"><div class="stat-label">Candidates</div><div class="stat-value" id="v2-stat-candidates">—</div></div>
+    <div class="stat-card"><div class="stat-label">Approved</div><div class="stat-value up" id="v2-stat-approved">—</div></div>
+    <div class="stat-card"><div class="stat-label">Rejected</div><div class="stat-value down" id="v2-stat-rejected">—</div></div>
+    <div class="stat-card"><div class="stat-label">Avg Score</div><div class="stat-value" id="v2-stat-score">—</div></div>
+    <div class="stat-card"><div class="stat-label">Avg EV</div><div class="stat-value" id="v2-stat-ev">—</div></div>
+    <div class="stat-card"><div class="stat-label">Top Plan</div><div class="stat-value" id="v2-stat-top" style="font-size:22px">—</div></div>
+    <div class="stat-card"><div class="stat-label">Schema / Model</div><div class="stat-value" id="v2-stat-ver" style="font-size:14px">—</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+    <!-- Macro regime V2 -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">🌍 Macro Regime (V2)</div></div>
+      <div id="v2-macro-body" style="padding:16px"></div>
+    </div>
+    <!-- Post-trade review -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">📊 Post-Trade Review</div></div>
+      <div id="v2-posttrade-body" style="padding:16px"></div>
+    </div>
+  </div>
+
+  <!-- Signal quality table -->
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-header"><div class="panel-title">🎯 Signal Quality — Approved Plans</div></div>
+    <div style="overflow-x:auto">
+      <table class="table">
+        <thead><tr>
+          <th>Ticker</th><th>Score</th><th>EV</th><th>Emp WR</th>
+          <th>Size%</th><th>Stop%</th><th>Risk</th><th>Quality</th>
+          <th>Price</th><th>Event</th><th>Tags</th><th>Thesis</th>
+        </tr></thead>
+        <tbody id="v2-signal-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Uncertainty table -->
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-header"><div class="panel-title">⚠️ Uncertainty / Factor Disagreement</div></div>
+    <div style="overflow-x:auto">
+      <table class="table">
+        <thead><tr>
+          <th>Ticker</th><th>Avg</th><th>Quality</th><th>Trend</th>
+          <th>Event</th><th>Macro</th><th>Val Proxy</th><th>Sector</th>
+          <th>Dispersion</th><th>Agreement</th><th>Size Mult</th>
+        </tr></thead>
+        <tbody id="v2-uncertainty-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+    <!-- Calibration tiers -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">📐 Signal Calibration (Tiered)</div></div>
+      <table class="table">
+        <thead><tr><th>Bucket</th><th>Trades</th><th>Win Rate</th><th>Avg Ret</th><th>Tier</th></tr></thead>
+        <tbody id="v2-calibration-tbody"></tbody>
+      </table>
+    </div>
+    <!-- Analyst revisions -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">📈 Analyst Revisions</div></div>
+      <table class="table">
+        <thead><tr><th>Ticker</th><th>Signal</th><th>Target Δ</th><th>EPS Δ</th><th>Date</th></tr></thead>
+        <tbody id="v2-revisions-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+    <!-- Reject log -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">🚫 Reject Log</div></div>
+      <table class="table">
+        <thead><tr><th>Ticker</th><th>Reason</th><th>Score</th><th>EV</th><th>Risk</th></tr></thead>
+        <tbody id="v2-rejects-tbody"></tbody>
+      </table>
+    </div>
+    <!-- Feature ablation -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">🔬 Feature Ablation</div></div>
+      <table class="table">
+        <thead><tr><th>Feature</th><th>Lift</th><th>Hi WR</th><th>Lo WR</th><th>N hi/lo</th><th>Verdict</th></tr></thead>
+        <tbody id="v2-ablation-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Historical Replay -->
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-header">
+      <div class="panel-title">⏪ Historical Replay</div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <select id="replayDays" style="background:var(--bg);border:1px solid var(--border-bright);color:var(--muted);padding:4px 8px;border-radius:6px;font-family:var(--ff-mono);font-size:10px">
+          <option value="14">14 days</option>
+          <option value="21" selected>21 days</option>
+          <option value="30">30 days</option>
+          <option value="60">60 days</option>
+        </select>
+        <button id="replayBtn" onclick="runHistoricalReplay()"
+          style="background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);padding:4px 14px;border-radius:6px;font-family:var(--ff-mono);font-size:10px;cursor:pointer">
+          ⏪ Run Replay
+        </button>
+      </div>
+    </div>
+    <div id="replayStatus" style="display:none;padding:8px 16px;font-family:var(--ff-mono);font-size:11px;color:var(--accent)"></div>
+    <div id="replayTradeLog" style="display:none;padding:0 16px 12px;font-family:var(--ff-mono);font-size:10px"></div>
+    <div id="v2-replay-body" style="padding:16px;color:var(--muted);font-size:13px">Click <b style="color:var(--accent)">Run Replay</b> to simulate the strategy over the selected period and see trade-by-trade results.</div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+    <!-- V1 vs V2 shadow -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">👁 V1 vs V2 Shadow Comparison</div></div>
+      <div id="v2-shadow-body" style="padding:16px"></div>
+    </div>
+    <!-- Replay summary stats -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">📈 Replay Summary</div></div>
+      <div id="v2-replay-summary" style="padding:16px;color:var(--muted);font-size:13px">Run a replay to see performance stats.</div>
+    </div>
+  </div>
+
+</div><!-- end mainTab-analytics -->
+
+<!-- ── MARKETS TAB ──────────────────────────────────────────────────────── -->
+<div id="mainTab-markets" style="display:none">
+
+  <!-- Top bar: period + refresh -->
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap">
+    <div class="panel-title" style="flex:1;min-width:160px">Markets — % Return</div>
+    <!-- Period selector -->
+    <div style="display:flex;gap:0;border:1px solid var(--border);border-radius:9px;overflow:hidden">
+      <button class="mkt-period-btn" data-days="14"  onclick="setMktPeriod(14)">2W</button>
+      <button class="mkt-period-btn active" data-days="30" onclick="setMktPeriod(30)">1M</button>
+      <button class="mkt-period-btn" data-days="90"  onclick="setMktPeriod(90)">3M</button>
+      <button class="mkt-period-btn" data-days="180" onclick="setMktPeriod(180)">6M</button>
+    </div>
+    <button class="btn btn-ghost" style="font-size:11px;padding:7px 14px" onclick="loadMarketData()">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Refresh
+    </button>
+  </div>
+
+  <!-- Loading / error state -->
+  <div id="mktLoading" style="display:none;text-align:center;padding:60px;color:var(--muted);font-family:var(--ff-mono);font-size:12px">
+    Loading price data...
+  </div>
+  <div id="mktError" style="display:none;padding:20px;color:var(--down);font-family:var(--ff-mono);font-size:12px"></div>
+
+  <!-- ── Main chart panel ── -->
+  <div class="panel" style="padding:20px">
+
+    <!-- Pill controls row -->
+    <div class="mkt-pill-controls">
+      <button class="mkt-ctrl-btn" onclick="mktSetAll(true)">Show All</button>
+      <button class="mkt-ctrl-btn" onclick="mktSetAll(false)">Hide All</button>
+      <div style="width:1px;height:18px;background:var(--border);margin:0 4px"></div>
+      <span style="font-family:var(--ff-mono);font-size:9px;color:var(--muted);letter-spacing:1px">OVERLAYS</span>
+      <!-- SPY and Portfolio as special pills built into HTML, updated by JS -->
+      <div id="mktSpecialPills" style="display:flex;gap:7px"></div>
+    </div>
+
+    <!-- Ticker pills (built dynamically by JS) -->
+    <div id="mktPillBar" class="mkt-pill-bar"></div>
+
+    <!-- 3D depth stage -->
+    <div class="chart-stage" style="margin-top:8px">
+      <div class="chart-3d-wrap">
+        <canvas id="mktMainChart" height="340"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end mainTab-markets -->
+
+<!-- ── DISPLAY SETTINGS TAB ──────────────────────────────────────────────── -->
+<div id="mainTab-display" style="display:none">
+  <div class="panel-title" style="margin-bottom:24px">Display Settings</div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px">
+
+    <!-- Brightness & Contrast -->
+    <div class="panel" style="padding:22px">
+      <div style="font-family:var(--ff-mono);font-size:11px;letter-spacing:1px;color:var(--accent);margin-bottom:18px;text-transform:uppercase">Visual Filters</div>
+
+      <div class="disp-row">
+        <div class="disp-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          Brightness
+        </div>
+        <input type="range" class="disp-slider" id="slBrightness" min="50" max="150" value="100" step="1" oninput="applyFilters()">
+        <span class="disp-val" id="valBrightness">100%</span>
+        <button class="disp-reset" onclick="resetSlider('slBrightness',100)">↺</button>
+      </div>
+
+      <div class="disp-row">
+        <div class="disp-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z"/></svg>
+          Contrast
+        </div>
+        <input type="range" class="disp-slider" id="slContrast" min="50" max="200" value="100" step="1" oninput="applyFilters()">
+        <span class="disp-val" id="valContrast">100%</span>
+        <button class="disp-reset" onclick="resetSlider('slContrast',100)">↺</button>
+      </div>
+
+      <div class="disp-row">
+        <div class="disp-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          Saturation
+        </div>
+        <input type="range" class="disp-slider" id="slSaturate" min="0" max="200" value="100" step="1" oninput="applyFilters()">
+        <span class="disp-val" id="valSaturate">100%</span>
+        <button class="disp-reset" onclick="resetSlider('slSaturate',100)">↺</button>
+      </div>
+
+      <div class="disp-row">
+        <div class="disp-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><circle cx="16" cy="16" r="6"/></svg>
+          Blur
+        </div>
+        <input type="range" class="disp-slider" id="slBlur" min="0" max="5" value="0" step="0.1" oninput="applyFilters()">
+        <span class="disp-val" id="valBlur">0px</span>
+        <button class="disp-reset" onclick="resetSlider('slBlur',0)">↺</button>
+      </div>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;gap:10px">
+        <button class="btn btn-ghost" style="font-size:11px" onclick="resetAllFilters()">Reset All</button>
+        <button class="btn btn-accent" style="font-size:11px" onclick="saveFilters()">Save</button>
+        <span id="filterSaved" style="font-family:var(--ff-mono);font-size:10px;color:var(--accent);opacity:0;transition:opacity 0.4s;align-self:center">Saved ✓</span>
+      </div>
+    </div>
+
+    <!-- Accent Color -->
+    <div class="panel" style="padding:22px">
+      <div style="font-family:var(--ff-mono);font-size:11px;letter-spacing:1px;color:var(--accent);margin-bottom:18px;text-transform:uppercase">Accent Color</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px" id="accentSwatches">
+        <button class="accent-swatch active" data-color="#00F0C8" style="background:#00F0C8" onclick="setAccent('#00F0C8',this)" title="Teal"></button>
+        <button class="accent-swatch" data-color="#3B82F6" style="background:#3B82F6" onclick="setAccent('#3B82F6',this)" title="Blue"></button>
+        <button class="accent-swatch" data-color="#A78BFA" style="background:#A78BFA" onclick="setAccent('#A78BFA',this)" title="Purple"></button>
+        <button class="accent-swatch" data-color="#F59E0B" style="background:#F59E0B" onclick="setAccent('#F59E0B',this)" title="Amber"></button>
+        <button class="accent-swatch" data-color="#F43F5E" style="background:#F43F5E" onclick="setAccent('#F43F5E',this)" title="Rose"></button>
+        <button class="accent-swatch" data-color="#34D399" style="background:#34D399" onclick="setAccent('#34D399',this)" title="Emerald"></button>
+        <button class="accent-swatch" data-color="#FB923C" style="background:#FB923C" onclick="setAccent('#FB923C',this)" title="Orange"></button>
+        <button class="accent-swatch" data-color="#E879F9" style="background:#E879F9" onclick="setAccent('#E879F9',this)" title="Fuchsia"></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <label style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">Custom</label>
+        <input type="color" id="accentCustom" value="#00F0C8"
+          style="width:36px;height:28px;border:none;background:none;cursor:pointer;padding:0"
+          oninput="setAccent(this.value, null)">
+        <span id="accentHex" style="font-family:var(--ff-mono);font-size:11px;color:var(--muted)">#00F0C8</span>
+      </div>
+    </div>
+
+    <!-- Particles & Animations -->
+    <div class="panel" style="padding:22px">
+      <div style="font-family:var(--ff-mono);font-size:11px;letter-spacing:1px;color:var(--accent);margin-bottom:18px;text-transform:uppercase">Particles &amp; Animations</div>
+
+      <div class="disp-row" style="margin-bottom:14px">
+        <div class="disp-label">Particles</div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="togParticles" checked onchange="toggleParticles(this.checked)">
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+
+      <div class="disp-row" style="margin-bottom:14px">
+        <div class="disp-label">Animated counters</div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="togCounters" checked onchange="toggleCounterAnim(this.checked)">
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+
+      <div class="disp-row">
+        <div class="disp-label">Card tilt</div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="togTilt" checked onchange="toggleTiltEffect(this.checked)">
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+    </div>
+
+  </div>
+</div><!-- end mainTab-display -->
+
+</div><!-- end container -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── API Base URL — update if Flask runs on a different host/port ──
+const API_BASE = window.location.hostname === '' || window.location.protocol === 'file:'
+  ? 'http://localhost:8080'
+  : '';
+
+// ── Demo / mock data (used when the Flask backend is unreachable) ────────────
+const _DEMO = {
+  '/api/status': { running: true, live_trading: false },
+  '/api/portfolio': {
+    portfolio_value: 112_843.27,
+    cash: 38_210.50,
+    buying_power: 38_210.50,
+    unrealised_pl: 4_632.77,
+    starting_balance: 100_000,
+    net_pnl: 12_843.27,
+    net_pnl_pct: 12.84,
+    positions: [
+      { ticker:'NVDA', qty:18,  price:875.20, value:15753.60, pl:1843.20, pl_pct:13.22, avg_cost:772.60, insider:false, buy_date:'2025-12-10' },
+      { ticker:'MSFT', qty:22,  price:421.40, value:9270.80,  pl:612.48,  pl_pct:7.07,  avg_cost:393.55, insider:false, buy_date:'2025-12-18' },
+      { ticker:'AAPL', qty:40,  price:193.20, value:7728.00,  pl:-211.60, pl_pct:-2.67, avg_cost:198.49, insider:false, buy_date:'2026-01-05' },
+      { ticker:'AMD',  qty:55,  price:162.80, value:8954.00,  pl:1023.10, pl_pct:12.89, avg_cost:144.21, insider:false, buy_date:'2026-01-22' },
+      { ticker:'TSLA', qty:25,  price:248.70, value:6217.50,  pl:-634.75, pl_pct:-9.27, avg_cost:274.09, insider:false, buy_date:'2026-02-01' },
+    ],
+    insider_positions: [],
+  },
+  '/api/signals': {
+    signals: [
+      { ticker:'NVDA', action:'BUY',  reason:'Strong AI data-centre demand, recent earnings beat. Momentum sustained above 200-day MA.', confidence:82, score:8.1, deep_score:87, empirical_win_rate:0.71, ue_agreement:'STRONG',  ue_size_mult:1.2, geo_risk:'LOW',  competitive_moat:'STRONG', thesis_scenarios:{ bull_prob:0.62, base_prob:0.28, bear_prob:0.10 } },
+      { ticker:'MSFT', action:'BUY',  reason:'Azure growth re-accelerating. Copilot enterprise attach increasing. Valuation reasonable.', confidence:74, score:7.4, deep_score:80, empirical_win_rate:0.65, ue_agreement:'MODERATE', ue_size_mult:1.0, geo_risk:'LOW',  competitive_moat:'STRONG', thesis_scenarios:{ bull_prob:0.55, base_prob:0.33, bear_prob:0.12 } },
+      { ticker:'AAPL', action:'HOLD', reason:'iPhone cycle muted. Services growth solid but priced in. Wait for better entry.', confidence:55, score:5.5, deep_score:61, empirical_win_rate:0.52, ue_agreement:'CONTESTED', ue_size_mult:0.8, geo_risk:'MODERATE', competitive_moat:'STRONG', thesis_scenarios:{ bull_prob:0.35, base_prob:0.45, bear_prob:0.20 } },
+      { ticker:'META', action:'BUY',  reason:'Ad revenue acceleration + Llama monetisation pathway. Reality Labs losses narrowing.', confidence:78, score:7.8, deep_score:83, empirical_win_rate:0.68, ue_agreement:'STRONG',  ue_size_mult:1.1, geo_risk:'LOW',  competitive_moat:'STRONG', thesis_scenarios:{ bull_prob:0.58, base_prob:0.30, bear_prob:0.12 } },
+      { ticker:'TSLA', action:'SELL', reason:'Margin compression continuing. Competitive pressure from BYD intensifying in key markets.', confidence:71, score:3.2, deep_score:35, empirical_win_rate:0.61, ue_agreement:'MODERATE', ue_size_mult:1.0, geo_risk:'HIGH', competitive_moat:'WEAK',   thesis_scenarios:{ bull_prob:0.22, base_prob:0.35, bear_prob:0.43 } },
+    ]
+  },
+  '/api/log': {
+    lines: [
+      '[2026-04-06 09:31:02] INFO  — Market open. Starting analysis cycle.',
+      '[2026-04-06 09:31:18] INFO  — Pre-filter: 12 candidates from 45 watchlist tickers.',
+      '[2026-04-06 09:32:05] BUY   — Placing order: NVDA x18 @ $875.20',
+      '[2026-04-06 09:32:07] INFO  — NVDA order filled. Notional $15,753.60.',
+      '[2026-04-06 09:32:45] BUY   — Placing order: META x20 @ $512.40',
+      '[2026-04-06 09:32:47] INFO  — META order filled. Notional $10,248.00.',
+      '[2026-04-06 09:45:12] INFO  — Monitoring open positions. Max drawdown check passed.',
+      '[2026-04-06 10:00:00] INFO  — Hourly scan complete. No new signals above threshold.',
+      '[2026-04-06 10:15:33] WARNING — TSLA approaching stop-loss (-9.3%). Monitoring.',
+      '[2026-04-06 10:30:00] SELL  — Stop-loss triggered: TSLA x25 @ $248.70',
+      '[2026-04-06 11:00:00] INFO  — Hourly scan complete. Portfolio value: $112,843.27',
+    ]
+  },
+  '/api/history': {
+    trades: [
+      { date:'2026-04-06T10:30:00', action:'SELL', ticker:'TSLA', closed:true, pnl:-634.75 },
+      { date:'2026-04-05T14:22:00', action:'BUY',  ticker:'AMD',  closed:false, pnl:0 },
+      { date:'2026-04-04T09:35:00', action:'BUY',  ticker:'META', closed:false, pnl:0 },
+      { date:'2026-04-03T09:33:00', action:'SELL', ticker:'GOOG', closed:true, pnl:921.30 },
+      { date:'2026-04-02T09:34:00', action:'BUY',  ticker:'NVDA', closed:false, pnl:0 },
+      { date:'2026-03-28T15:45:00', action:'SELL', ticker:'AMZN', closed:true, pnl:1204.80 },
+      { date:'2026-03-25T09:31:00', action:'BUY',  ticker:'MSFT', closed:false, pnl:0 },
+    ]
+  },
+  '/api/settings': {
+    MODE: 'Paper Trading',
+    MODEL: 'claude-sonnet-4-6',
+    WATCHLIST: ['NVDA','MSFT','AAPL','META','AMD','TSLA','GOOG','AMZN','NFLX','PLTR'],
+    MAX_POSITIONS: 10,
+    POSITION_SIZE: '5%',
+    STOP_LOSS: '10%',
+    SCAN_INTERVAL: '1h',
+  },
+  '/api/macro': {
+    regime: { regime:'BULL', spy_price:512.40, ret_20d_pct:3.8, vix:16.2, recommendation:'Risk-on environment. Full position sizing appropriate. Rotate toward growth.', pos_size_mult:1.2 },
+    sectors: { Technology:8.4, 'Consumer Discretionary':5.1, 'Communication Services':4.7, Healthcare:2.3, Industrials:1.8, Energy:-0.9, Utilities:-2.1, 'Real Estate':-3.4 }
+  },
+  '/api/sector/picks': {
+    picks: [
+      { ticker:'SMCI', sector:'Technology',  price:821.50, mktcap_b:47.2, mo3:38.4, mo1:12.1, avg_vol_m:8.3 },
+      { ticker:'ARM',  sector:'Technology',  price:128.40, mktcap_b:133.0,mo3:22.7, mo1:6.8,  avg_vol_m:11.2 },
+      { ticker:'CRWD', sector:'Technology',  price:338.20, mktcap_b:86.5, mo3:18.3, mo1:4.2,  avg_vol_m:5.7 },
+      { ticker:'PANW', sector:'Technology',  price:344.10, mktcap_b:114.2,mo3:14.6, mo1:3.1,  avg_vol_m:4.9 },
+    ],
+    top_sectors: [['Technology', 8.4], ['Cons. Disc.', 5.1], ['Comm. Services', 4.7]],
+    main_watchlist: ['NVDA','MSFT','AAPL','META','AMD'],
+    updated_at: new Date(Date.now() - 3600000).toISOString(),
+  },
+  '/api/sector/outlook': {
+    sectors: [
+      { sector:'Technology',              direction:'BULLISH',  score:72,  rationale:'AI infrastructure spend accelerating. Semis in upcycle.', momentum_30d:8.4 },
+      { sector:'Consumer Discretionary',  direction:'BULLISH',  score:48,  rationale:'Labour market resilient. Discretionary spend holding up.',  momentum_30d:5.1 },
+      { sector:'Communication Services',  direction:'BULLISH',  score:41,  rationale:'Ad market recovery. Streaming profitability improving.',    momentum_30d:4.7 },
+      { sector:'Healthcare',              direction:'NEUTRAL',  score:18,  rationale:'GLP-1 tailwinds offset by drug pricing pressure.',          momentum_30d:2.3 },
+      { sector:'Industrials',             direction:'NEUTRAL',  score:12,  rationale:'Reshoring trends positive but margins under pressure.',     momentum_30d:1.8 },
+      { sector:'Energy',                  direction:'BEARISH',  score:-15, rationale:'Oil supply glut concerns. Demand outlook weakening.',       momentum_30d:-0.9 },
+      { sector:'Utilities',               direction:'BEARISH',  score:-22, rationale:'Rate-sensitive. Higher-for-longer weighing on valuations.', momentum_30d:-2.1 },
+      { sector:'Real Estate',             direction:'BEARISH',  score:-31, rationale:'CRE stress continuing. Office vacancies elevated.',         momentum_30d:-3.4 },
+    ],
+    note: 'Macro regime: BULL. VIX 16.2. Data as of market close 2026-04-05.'
+  },
+};
+
+// ── Chart demo data (30 days ending today) ──────────────────────────────────
+function _demoChart(days) {
+  const labels = [], port = [], sp = [];
+  const now = new Date();
+  let pv = 100000, sv = 100000;
+  for (let i = days; i >= 0; i--) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().substring(0,10);
+    pv += pv * (Math.random() * 0.024 - 0.008);
+    sv += sv * (Math.random() * 0.018 - 0.007);
+    labels.push(ds);
+    port.push({ timestamp: ds, value: Math.round(pv * 100) / 100 });
+    sp.push(  { timestamp: ds, value: Math.round(sv * 100) / 100 });
+  }
+  return { portfolio: port, sp500: sp };
+}
+
+// ── Intercept fetch — fall back to demo data if backend unreachable ──────────
+let _demoMode = false;
+const _fetch = async (url, opts) => {
+  // Strip query string for mock lookup
+  const base = url.split('?')[0];
+
+  // If we're already in demo mode, serve mock immediately
+  if (_demoMode) {
+    if (base === '/api/chart') {
+      const days = parseInt(new URL(url, 'http://x').searchParams.get('days') || '30');
+      return { ok:true, json: async () => _demoChart(days) };
+    }
+    if (_DEMO[base]) return { ok:true, json: async () => _DEMO[base] };
+    return { ok:false, json: async () => ({}) };
+  }
+
+  // Try the real backend
+  try {
+    const r = await fetch(API_BASE + url, { ...(opts||{}), signal: AbortSignal.timeout(3500) });
+    return r;
+  } catch(e) {
+    // Backend unreachable — switch to demo mode permanently for this session
+    if (!_demoMode) {
+      _demoMode = true;
+      // Show a banner
+      const banner = document.createElement('div');
+      banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(245,158,11,0.15);border-bottom:1px solid rgba(245,158,11,0.4);padding:8px 20px;font-family:monospace;font-size:11px;color:#F59E0B;text-align:center;backdrop-filter:blur(8px)';
+      banner.textContent = '⚡ DEMO MODE — Flask server not detected. Showing sample data. Run python3 dashboard.py to connect live data.';
+      document.body.prepend(banner);
+    }
+    if (base === '/api/chart') {
+      const days = parseInt(new URL(url, 'http://x').searchParams.get('days') || '30');
+      return { ok:true, json: async () => _demoChart(days) };
+    }
+    if (_DEMO[base]) return { ok:true, json: async () => _DEMO[base] };
+    return { ok:false, json: async () => ({}) };
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<script>
+let portfolioChart = null;
+let researchSparkChart = null;
+
+// ── Historical Replay ────────────────────────────────────────────────────────
+let replayPollTimer = null;
+
+async function runHistoricalReplay() {
+  // Switch to Analytics tab so progress is visible
+  switchMainTab('analytics');
+  const days   = document.getElementById('replayDays').value;
+  const btn    = document.getElementById('replayBtn');
+  const status = document.getElementById('replayStatus');
+  const body   = document.getElementById('v2-replay-body');
+  btn.disabled  = true;
+  btn.textContent = '⏳ Starting…';
+  status.style.display = 'block';
+  status.textContent   = 'Launching replay — fetching historical data…';
+  if (body) body.style.display = 'none';
+
+  try {
+    const r = await _fetch('/api/historical_replay', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({days: parseInt(days)}),
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    // Poll for progress
+    replayPollTimer = setInterval(pollReplayProgress, 4000);
+  } catch(e) {
+    status.textContent = '❌ Error: ' + e.message;
+    btn.disabled = false;
+    btn.textContent = '⏪ Run Replay';
+    if (body) body.style.display = 'block';
+  }
+}
+
+async function pollReplayProgress() {
+  try {
+    const r = await _fetch('/api/historical_replay/status');
+    const d = await r.json();
+    const status = document.getElementById('replayStatus');
+    const btn    = document.getElementById('replayBtn');
+
+    if (d.state === 'running') {
+      const pct = d.total > 0 ? Math.round(d.day / d.total * 100) : 0;
+      status.textContent = `⏳ [${d.day}/${d.total}] ${d.message}  (${pct}%)`;
+    } else if (d.state === 'done') {
+      clearInterval(replayPollTimer);
+      const res = d.result || {};
+      const ret    = (res.total_return_pct ?? 0).toFixed(2);
+      const sp     = (res.sp500_return_pct  ?? 0).toFixed(2);
+      const alpha  = (res.alpha             ?? 0).toFixed(2);
+      const retCol = res.total_return_pct >= 0 ? '#22C55E' : '#EF4444';
+      const aCol   = res.alpha >= 0 ? '#22C55E' : '#EF4444';
+      status.innerHTML =
+        `✅ Replay complete — ` +
+        `Return: <b style="color:${retCol}">${ret > 0 ? '+' : ''}${ret}%</b>` +
+        ` vs S&P <b>${sp > 0 ? '+' : ''}${sp}%</b>` +
+        ` | Alpha: <b style="color:${aCol}">${alpha > 0 ? '+' : ''}${alpha}%</b>` +
+        ` | Trades: ${res.total_trades} | Win rate: ${res.win_rate}%` +
+        ` | <a href="/api/historical_replay/trades" target="_blank" style="color:#3B82F6;text-decoration:none">📋 Full trade log ↗</a>`;
+
+      // Show compact trade log inline
+      const logEl = document.getElementById('replayTradeLog');
+      const trades = res.all_trades || [];
+      if (trades.length === 0) {
+        logEl.innerHTML = '<div style="color:#64748B;padding:4px 0">No trades executed — Claude held cash (market too uncertain without news/sentiment data). Consider expanding the lookback period.</div>';
+        logEl.style.display = 'block';
+      } else {
+        const rows = trades.map(t => {
+          const pnl  = t.pnl_pct != null ? `${t.pnl_pct > 0 ? '+' : ''}${t.pnl_pct.toFixed(1)}%` : '';
+          const col  = t.action === 'BUY' ? '#22C55E' : t.pnl_pct > 0 ? '#22C55E' : '#EF4444';
+          return `<div style="display:flex;gap:12px;padding:2px 0;border-bottom:1px solid rgba(59,130,246,0.04)">
+            <span style="color:#64748B;min-width:80px">${t.date}</span>
+            <span style="color:${col};min-width:40px">${t.action}</span>
+            <span style="color:#E2E8F0;min-width:55px">${t.ticker}</span>
+            <span style="color:#64748B;min-width:60px">$${(t.price||0).toFixed(2)}</span>
+            <span style="color:${col};min-width:50px">${pnl}</span>
+            <span style="color:#64748B;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t.reason||t.pattern||''}</span>
+          </div>`;
+        }).join('');
+        logEl.innerHTML = `<div style="color:#64748B;margin-bottom:6px">REPLAY TRADES (${trades.length})</div>${rows}`;
+        logEl.style.display = 'block';
+      }
+
+      btn.disabled = false;
+      btn.textContent = '⏪ Run Replay';
+
+      // Populate summary panel
+      const summary = document.getElementById('v2-replay-summary');
+      if (summary) {
+        const retCol = res.total_return_pct >= 0 ? 'var(--up)' : 'var(--down)';
+        const aCol   = res.alpha >= 0 ? 'var(--up)' : 'var(--down)';
+        summary.innerHTML = `
+          <div class="v2-kv"><span class="k">Strategy Return</span><span style="color:${retCol};font-weight:700">${ret > 0 ? '+' : ''}${ret}%</span></div>
+          <div class="v2-kv"><span class="k">S&amp;P 500 Return</span><span>${sp > 0 ? '+' : ''}${sp}%</span></div>
+          <div class="v2-kv"><span class="k">Alpha</span><span style="color:${aCol};font-weight:700">${alpha > 0 ? '+' : ''}${alpha}%</span></div>
+          <div class="v2-kv"><span class="k">Total Trades</span><span>${res.total_trades}</span></div>
+          <div class="v2-kv"><span class="k">Win Rate</span><span>${res.win_rate}%</span></div>
+          <div style="margin-top:10px"><a href="/api/historical_replay/trades" target="_blank" style="color:var(--accent);font-size:11px;text-decoration:none">📋 View full trade log ↗</a></div>`;
+      }
+
+      // Refresh dashboard chart to show injected history
+      document.getElementById('chartRange').value = '30';
+      await refreshChart();
+    } else if (d.state === 'error') {
+      clearInterval(replayPollTimer);
+      status.textContent = '❌ Replay failed: ' + d.message;
+      document.getElementById('replayBtn').disabled = false;
+      document.getElementById('replayBtn').textContent = '⏪ Run Replay';
+      const body = document.getElementById('v2-replay-body');
+      if (body) body.style.display = 'block';
+    }
+  } catch(e) {
+    // silent
+  }
+}
+
+
+async function refreshChart() {
+  const days = document.getElementById('chartRange').value;
+  const r = await _fetch(`/api/chart?days=${days}`);
+  const d = await r.json();
+
+  const ctx = document.getElementById('portfolioChart').getContext('2d');
+
+  if (portfolioChart) {
+    portfolioChart.destroy();
+  }
+
+  const portfolioData = d.portfolio || [];
+  const sp500Data     = d.sp500     || [];
+
+  // Both datasets now use YYYY-MM-DD keys — merge into a single sorted daily axis
+  const allLabels = [...new Set([
+    ...portfolioData.map(p => p.timestamp.substring(0,10)),
+    ...sp500Data.map(p => p.timestamp.substring(0,10)),
+  ])].sort();
+
+  portfolioChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: allLabels,
+      datasets: [
+        {
+          label: 'Your Portfolio',
+          data: allLabels.map(l => {
+            const match = portfolioData.find(p => p.timestamp.substring(0,10) === l);
+            return match ? match.value : null;
+          }),
+          borderColor: '#3B82F6',
+          backgroundColor: 'rgba(59,130,246,0.06)',
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.3,
+          fill: true,
+          spanGaps: true,
+        },
+        {
+          label: 'S&P 500 (normalised to $100k)',
+          data: allLabels.map(l => {
+            const match = sp500Data.find(p => p.timestamp.substring(0,10) === l);
+            return match ? match.value : null;
+          }),
+          borderColor: '#64748B',
+          backgroundColor: 'rgba(59,130,246,0.04)',
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.3,
+          fill: true,
+          spanGaps: true,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#111827',
+          borderColor: '#1E2D45',
+          borderWidth: 1,
+          titleColor: '#E2E8F0',
+          bodyColor: '#94A3B8',
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: $${ctx.parsed.y?.toLocaleString('en-AU', {minimumFractionDigits:2, maximumFractionDigits:2}) || 'N/A'}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(59,130,246,0.06)' },
+          ticks: {
+            color: '#64748B',
+            font: { family: "DM Mono, monospace", size: 10 },
+            maxTicksLimit: 8,
+            maxRotation: 0,
+          }
+        },
+        y: {
+          grid: { color: 'rgba(59,130,246,0.06)' },
+          ticks: {
+            color: '#64748B',
+            font: { family: "DM Mono, monospace", size: 10 },
+            callback: val => '$' + val.toLocaleString('en-AU', {minimumFractionDigits:0})
+          }
+        }
+      }
+    }
+  });
+}
+
+</script>
+<script>
+function showToast(msg, color='var(--accent)') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.color = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+async function startBot() {
+  const r = await _fetch('/api/start', {method:'POST'});
+  const d = await r.json();
+  showToast(d.message, d.ok ? 'var(--up)' : 'var(--down)');
+  setTimeout(refreshStatus, 1000);
+}
+
+async function stopBot() {
+  const r = await _fetch('/api/stop', {method:'POST'});
+  const d = await r.json();
+  showToast(d.message, 'var(--down)');
+  setTimeout(refreshStatus, 1000);
+}
+
+async function refreshStatus() {
+  const r = await _fetch('/api/status');
+  const d = await r.json();
+  const dot  = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  const badge = document.getElementById('modeBadge');
+  if (d.running) {
+    dot.className = 'status-dot running';
+    text.textContent = 'BOT RUNNING';
+  } else {
+    dot.className = 'status-dot stopped';
+    text.textContent = 'BOT STOPPED';
+  }
+  badge.textContent  = d.live_trading ? 'LIVE TRADING' : 'PAPER TRADING';
+  badge.className    = 'mode-badge' + (d.live_trading ? ' live' : '');
+}
+
+async function refreshPortfolio() {
+  const r = await _fetch('/api/portfolio');
+  const d = await r.json();
+  if (d.error) return;
+
+  const pv = d.portfolio_value || 0;
+  const pl = d.unrealised_pl  || 0;
+
+  document.getElementById('portfolioValue').textContent = '$' + pv.toLocaleString('en-AU', {minimumFractionDigits:2, maximumFractionDigits:2});
+  document.getElementById('cashValue').textContent = '$' + (d.cash||0).toLocaleString('en-AU', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  const plEl = document.getElementById('plValue');
+  plEl.textContent = (pl >= 0 ? '+$' : '-$') + Math.abs(pl).toLocaleString('en-AU', {minimumFractionDigits:2, maximumFractionDigits:2});
+  plEl.className = 'stat-value ' + (pl >= 0 ? 'up' : 'down');
+
+  document.getElementById('posCount').textContent = (d.positions||[]).length;
+
+  // Net P&L vs starting balance
+  const netPnl    = d.net_pnl    || 0;
+  const netPnlPct = d.net_pnl_pct || 0;
+  const netEl     = document.getElementById('netPnlValue');
+  netEl.textContent = (netPnl >= 0 ? '+' : '') + netPnlPct.toFixed(2) + '%';
+  netEl.className = 'stat-value ' + (netPnl >= 0 ? 'up' : 'down');
+  document.getElementById('netPnlSub').textContent =
+    (netPnl >= 0 ? '+$' : '-$') + Math.abs(netPnl).toLocaleString('en-AU', {minimumFractionDigits:2, maximumFractionDigits:2}) +
+    ' vs $' + (d.starting_balance||100000).toLocaleString('en-AU', {minimumFractionDigits:0}) + ' start';
+
+  // Positions table
+  const tbody = document.getElementById('positionsBody');
+  if (!d.positions || d.positions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state">No open positions</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = d.positions.map(p => {
+    const buyDate = p.buy_date ? p.buy_date.substring(0,10) : '';
+    const dateLabel = buyDate ? `<div style="font-size:10px;color:var(--muted);margin-top:2px">${buyDate}</div>` : '';
+    return `
+    <tr>
+      <td><span class="ticker-badge">${p.ticker}</span></td>
+      <td style="font-family:var(--ff-mono);font-size:12px">${p.qty.toFixed(2)}</td>
+      <td style="font-family:var(--ff-mono);font-size:12px">$${p.price.toFixed(2)}</td>
+      <td style="font-family:var(--ff-mono);font-size:12px">$${p.value.toFixed(2)}</td>
+      <td class="${p.pl >= 0 ? 'pl-positive' : 'pl-negative'}">${p.pl >= 0 ? '+' : ''}$${p.pl.toFixed(2)} (${p.pl_pct.toFixed(1)}%)${dateLabel}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function refreshSignals() {
+  const r = await _fetch('/api/signals');
+  const d = await r.json();
+  const el = document.getElementById('signalsList');
+  if (!d.signals || d.signals.length === 0) {
+    el.innerHTML = '<div class="empty-state">No signals yet — waiting for next scan</div>';
+    return;
+  }
+
+  // Agreement badge colours
+  const agreementStyle = {
+    STRONG:    'background:#14532d;color:#bbf7d0',
+    MODERATE:  'background:#78350f;color:#fde68a',
+    CONTESTED: 'background:#7c2d12;color:#fed7aa',
+    DIVIDED:   'background:#7f1d1d;color:#fecaca',
+  };
+
+  el.innerHTML = d.signals.map(s => {
+    const action     = (s.action || 'HOLD').toUpperCase();
+    const actionCls  = action.toLowerCase();
+    const score      = s.score != null ? s.score : s.total_signal_score;
+    const empWR      = s.empirical_win_rate != null
+                         ? (s.empirical_win_rate * 100).toFixed(1) + '%'
+                         : (s.confidence != null ? s.confidence + '%' : '—');
+    const ueAgreement = s.ue_agreement || '';
+    const ueMult      = s.ue_size_mult  != null ? s.ue_size_mult : null;
+    const ueVeto      = s.ue_veto === true;
+    const agStyle     = agreementStyle[ueAgreement] || 'background:#1e3a5f;color:#bfdbfe';
+
+    // Thesis: bull / base / bear probabilities
+    let thesisHtml = '';
+    const thesis = s.thesis_scenarios || s.thesis;
+    if (thesis && typeof thesis === 'object' && thesis.bull_prob != null) {
+      thesisHtml = `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <span style="font-family:var(--ff-mono);font-size:9px;padding:2px 7px;border-radius:4px;background:rgba(34,197,94,0.1);color:var(--up)">BULL ${(thesis.bull_prob*100).toFixed(0)}%</span>
+        <span style="font-family:var(--ff-mono);font-size:9px;padding:2px 7px;border-radius:4px;background:rgba(59,130,246,0.05);color:var(--muted)">BASE ${(thesis.base_prob*100).toFixed(0)}%</span>
+        <span style="font-family:var(--ff-mono);font-size:9px;padding:2px 7px;border-radius:4px;background:rgba(255,77,109,0.1);color:var(--down)">BEAR ${(thesis.bear_prob*100).toFixed(0)}%</span>
+      </div>`;
+    }
+
+    // Consistency flags
+    const flags = s.consistency_flags || [];
+    const flagHtml = flags.length
+      ? `<div style="margin-top:5px;font-size:10px;color:var(--neutral)">⚠ ${flags.slice(0,2).join(' · ')}</div>`
+      : '';
+
+    // Deep score / moat / geo tags
+    const tagBits = [];
+    if (score != null) tagBits.push(`<span style="font-family:var(--ff-mono);font-size:9px;padding:2px 6px;border-radius:4px;background:rgba(59,130,246,0.05);color:var(--muted)">SCORE ${score}</span>`);
+    if (s.deep_score) tagBits.push(`<span style="font-family:var(--ff-mono);font-size:9px;padding:2px 6px;border-radius:4px;background:rgba(59,130,246,0.05);color:var(--muted)">DEEP ${s.deep_score}/100</span>`);
+    if (s.geo_risk) tagBits.push(`<span style="font-family:var(--ff-mono);font-size:9px;padding:2px 6px;border-radius:4px;background:rgba(59,130,246,0.05);color:${s.geo_risk==='HIGH'?'var(--down)':s.geo_risk==='MODERATE'?'var(--neutral)':'var(--up)'}">GEO: ${s.geo_risk}</span>`);
+    if (s.competitive_moat) tagBits.push(`<span style="font-family:var(--ff-mono);font-size:9px;padding:2px 6px;border-radius:4px;background:rgba(59,130,246,0.05);color:${s.competitive_moat==='STRONG'?'var(--up)':s.competitive_moat==='WEAK'?'var(--down)':'var(--neutral)'}">MOAT: ${s.competitive_moat}</span>`);
+
+    return `
+    <div class="signal-item ${actionCls}" style="${ueVeto ? 'opacity:0.6' : ''}">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:42px">
+        <span class="signal-action ${actionCls}">${action}</span>
+        ${ueVeto ? '<span style="font-family:var(--ff-mono);font-size:8px;color:var(--down)">VETOED</span>' : ''}
+      </div>
+      <span class="signal-ticker">${s.ticker}</span>
+      <div style="flex:1">
+        <!-- AI narrative — clearly labelled -->
+        <div class="signal-reason" style="font-style:italic">${s.reason || '—'}</div>
+        ${thesisHtml}
+        ${flagHtml}
+        ${tagBits.length ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${tagBits.join('')}</div>` : ''}
+      </div>
+      <!-- Measured output panel (right side) -->
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:80px">
+        <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">Emp WR</div>
+        <div style="font-family:var(--ff-mono);font-size:14px;font-weight:700;color:${empWR!=='—'&&parseFloat(empWR)>55?'var(--up)':empWR!=='—'&&parseFloat(empWR)<45?'var(--down)':'var(--text)'}">${empWR}</div>
+        ${ueAgreement ? `<span style="font-family:var(--ff-mono);font-size:9px;padding:2px 6px;border-radius:4px;${agStyle}">${ueAgreement}</span>` : ''}
+        ${ueMult != null ? `<span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">${ueMult}× size</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function refreshLog() {
+  const r = await _fetch('/api/log');
+  const d = await r.json();
+  const el = document.getElementById('logContainer');
+  if (!d.lines || d.lines.length === 0) {
+    el.innerHTML = '<div class="empty-state">No log entries yet</div>';
+    return;
+  }
+  el.innerHTML = d.lines.map(line => {
+    let cls = 'log-line';
+    if (line.includes('WARNING')) cls += ' warning';
+    else if (line.includes('ERROR')) cls += ' error';
+    else if (line.includes('BUY')) cls += ' buy';
+    else if (line.includes('SELL')) cls += ' sell';
+    else cls += ' info';
+    return `<div class="${cls}">${line}</div>`;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+async function refreshHistory() {
+  const r = await _fetch('/api/history');
+  const d = await r.json();
+  const el = document.getElementById('historyList');
+  if (!d.trades || d.trades.length === 0) {
+    el.innerHTML = '<div class="empty-state">No trade history yet</div>';
+    return;
+  }
+  const trades = d.trades.slice().reverse().slice(0, 20);
+  el.innerHTML = trades.map(t => `
+    <div class="history-item">
+      <span class="history-date">${t.date ? t.date.substring(0,16) : '—'}</span>
+      <span class="signal-action ${t.action ? t.action.toLowerCase() : ''}" style="min-width:35px">${t.action||'?'}</span>
+      <span class="signal-ticker">${t.ticker}</span>
+      <span style="font-family:var(--ff-mono);font-size:11px;color:var(--muted);flex:1">${t.closed ? (t.pnl >= 0 ? '✅ +$'+t.pnl.toFixed(2) : '❌ -$'+Math.abs(t.pnl).toFixed(2)) : '⏳ Open'}</span>
+    </div>
+  `).join('');
+}
+
+async function refreshSettings() {
+  const r = await _fetch('/api/settings');
+  const d = await r.json();
+  const el = document.getElementById('settingsGrid');
+  el.innerHTML = Object.entries(d).map(([k,v]) => `
+    <div class="setting-item">
+      <span class="setting-key">${k}</span>
+      <span class="setting-val">${Array.isArray(v) ? v.length+' stocks' : v}</span>
+    </div>
+  `).join('');
+}
+
+async function runBacktest() {
+  const panel = document.getElementById('backtestPanel');
+  const results = document.getElementById('backtestResults');
+  panel.style.display = 'block';
+  results.textContent = 'Running backtest... this takes ~1 minute ⏳';
+  showToast('Running backtest...', 'var(--neutral)');
+  const r = await _fetch('/api/backtest', {method:'POST'});
+  const d = await r.json();
+  if (d.ok) {
+    results.textContent = d.report;
+    showToast('Backtest complete!', 'var(--up)');
+  } else {
+    results.textContent = 'Error: ' + d.message;
+    showToast('Backtest failed', 'var(--down)');
+  }
+}
+
+async function refreshMacro() {
+  const r = await _fetch('/api/macro');
+  const d = await r.json();
+
+  // Macro regime panel
+  const macroEl = document.getElementById('macroPanel');
+  if (d.regime) {
+    const reg = d.regime;
+    const color = reg.regime === 'BULL' ? 'var(--up)' : reg.regime === 'BEAR' ? 'var(--down)' : 'var(--neutral)';
+    macroEl.innerHTML = `
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;color:${color};letter-spacing:2px">${reg.regime || 'UNKNOWN'}</div>
+      <div style="font-family:var(--ff-mono);font-size:11px;color:var(--muted);margin-top:4px">
+        SPY: $${reg.spy_price || '—'} | 20d: ${reg.ret_20d_pct > 0 ? '+' : ''}${reg.ret_20d_pct || 0}% | VIX: ${reg.vix || 'N/A'}
+      </div>
+      <div style="font-size:12px;color:#64748B;margin-top:10px;line-height:1.6">${reg.recommendation || ''}</div>
+      <div style="font-family:var(--ff-mono);font-size:10px;margin-top:8px;padding:6px 10px;background:rgba(59,130,246,0.03);border-radius:6px;color:var(--muted)">
+        Position size multiplier: <span style="color:${color}">${reg.pos_size_mult || 1}x</span>
+      </div>
+    `;
+  }
+
+  // Sector rotation panel
+  const sectorEl = document.getElementById('sectorPanel');
+  if (d.sectors && Object.keys(d.sectors).length > 0) {
+    const entries = Object.entries(d.sectors);
+    sectorEl.innerHTML = entries.map(([sector, ret], i) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:4px;background:${i < 3 ? 'rgba(34,197,94,0.06)' : i >= entries.length-3 ? 'rgba(239,68,68,0.06)' : 'transparent'}">
+        <span style="font-size:12px;color:var(--text)">${sector}</span>
+        <span style="font-family:var(--ff-mono);font-size:11px;color:${ret > 0 ? 'var(--up)' : 'var(--down)'}">${ret > 0 ? '+' : ''}${ret}%</span>
+      </div>
+    `).join('');
+  }
+}
+
+// ── Dry Run Analysis ──────────────────────────────────────────────────────────
+
+let _drPollTimer = null;
+let _drLogOffset = 0;
+
+async function analyseNow() {
+  const btn = document.querySelector('button[onclick="analyseNow()"]');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Analysing…'; }
+
+  const r = await _fetch('/api/analyse', {method:'POST'});
+  const d = await r.json();
+  if (!d.ok) {
+    showToast(`Error: ${d.message}`, 'var(--down)');
+    if (btn) { btn.disabled = false; btn.textContent = '🔬 Analyse Now'; }
+    return;
+  }
+
+  // Open panel, reset state
+  _drLogOffset = 0;
+  document.getElementById('dryRunPanel').style.display = '';
+  document.getElementById('drLiveBadge').style.display = '';
+  document.getElementById('drReportSection').style.display = 'none';
+  document.getElementById('drLogSection').style.display = '';
+  document.getElementById('drLog').textContent = '';
+  document.getElementById('drTimestamp').textContent = new Date().toLocaleTimeString();
+  showToast('Full analysis started — ~2 min ⏳', 'var(--accent)');
+
+  // Scroll panel into view
+  document.getElementById('dryRunPanel').scrollIntoView({behavior:'smooth', block:'start'});
+
+  // Start polling
+  if (_drPollTimer) clearInterval(_drPollTimer);
+  _drPollTimer = setInterval(_pollDryRun, 3000);
+}
+
+async function _pollDryRun() {
+  try {
+    const r = await _fetch('/api/analyse/status');
+    const d = await r.json();
+
+    // Append new log lines
+    const logEl = document.getElementById('drLog');
+    const lines  = d.log || [];
+    const newLines = lines.slice(_drLogOffset);
+    if (newLines.length) {
+      _drLogOffset = lines.length;
+      newLines.forEach(l => {
+        const span = document.createElement('div');
+        span.textContent = l;
+        logEl.appendChild(span);
+      });
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    if (d.status === 'running') return;  // keep polling
+
+    // Done — stop polling
+    clearInterval(_drPollTimer);
+    _drPollTimer = null;
+
+    const btn = document.querySelector('button[onclick="analyseNow()"]');
+    if (btn) { btn.disabled = false; btn.textContent = '🔬 Analyse Now'; }
+    document.getElementById('drLiveBadge').style.display = 'none';
+
+    if (d.status === 'error') {
+      showToast(`Analysis failed: ${d.error}`, 'var(--down)');
+      return;
+    }
+
+    // Render report
+    _renderDryRunReport(d.report);
+    showToast('Analysis complete! See report below 🎯', 'var(--up)');
+    setTimeout(refreshAll, 1500);
+
+  } catch(e) {
+    // network blip — keep polling
+  }
+}
+
+function _renderDryRunReport(rep) {
+  if (!rep) return;
+  document.getElementById('drReportSection').style.display = '';
+
+  // Summary
+  document.getElementById('drSummaryBar').textContent = rep.summary || '';
+
+  // Stat row
+  const regime    = rep.regime || {};
+  const portfolio = rep.portfolio || {};
+  const nExec     = (rep.would_execute || []).length;
+  const nSkip     = (rep.would_skip   || []).length;
+  const deploy    = (rep.would_execute || []).filter(e=>e.action==='BUY').reduce((s,e)=>s+(e.notional||0),0);
+  document.getElementById('drStatRow').innerHTML = [
+    ['Regime',      `${regime.regime||'?'} (VIX ${regime.vix||'?'})`],
+    ['Would Execute', `${nExec} trade${nExec!==1?'s':''}`],
+    ['Would Deploy',  `$${deploy.toLocaleString(undefined,{maximumFractionDigits:0})}`],
+    ['Skipped',     `${nSkip} signal${nSkip!==1?'s':''}`],
+  ].map(([label,val]) =>
+    `<div style="background:rgba(59,130,246,0.04);border-radius:8px;padding:10px 12px;border:1px solid rgba(59,130,246,0.06)">
+       <div style="font-size:10px;color:var(--muted);margin-bottom:4px">${label}</div>
+       <div style="font-size:14px;font-weight:600;color:var(--text)">${val}</div>
+     </div>`
+  ).join('');
+
+  // Would-execute cards
+  const execEl = document.getElementById('drExecute');
+  const execs  = rep.would_execute || [];
+  if (!execs.length) {
+    execEl.innerHTML = '<div class="empty-state" style="padding:16px">No trades would be executed with current signals</div>';
+  } else {
+    execEl.innerHTML = execs.map(e => {
+      const isBuy    = e.action === 'BUY';
+      const col      = isBuy ? 'var(--up)' : 'var(--down)';
+      const colDim   = isBuy ? 'var(--up-dim)' : 'rgba(255,77,79,0.12)';
+      const srcIcon  = e.source==='insider' ? '🕵️' : e.source==='congress' ? '🏛️' : '🤖';
+      const srcLabel = e.source==='insider' ? 'Insider' : e.source==='congress' ? 'Congress' : 'AI Analysis';
+
+      // V2 measured fields
+      const empWR   = e.empirical_win_rate != null ? (e.empirical_win_rate * 100).toFixed(1) + '%' : (e.confidence != null ? e.confidence + '%' : '—');
+      const ueAg    = e.ue_agreement || '';
+      const ueMult  = e.ue_size_mult  != null ? e.ue_size_mult + '×' : '';
+      const ueAgStyles = {STRONG:'background:#14532d;color:#bbf7d0',MODERATE:'background:#78350f;color:#fde68a',CONTESTED:'background:#7c2d12;color:#fed7aa',DIVIDED:'background:#7f1d1d;color:#fecaca'};
+      const ueHtml  = ueAg
+        ? `<span style="font-family:var(--ff-mono);font-size:10px;padding:2px 7px;border-radius:3px;${ueAgStyles[ueAg]||''}">${ueAg}${ueMult ? ' · ' + ueMult + ' size' : ''}</span>`
+        : '';
+      const holdHtml = e.hold_days
+        ? `<span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">📅 Hold ~${e.hold_days}d</span>` : '';
+      const strengths = (e.key_strengths||[]).slice(0,3).join(' · ');
+      const risks     = (e.key_risks||[]).slice(0,2).join(' · ');
+      const flags     = (e.consistency_flags||[]).slice(0,2);
+      const sellDetails = !isBuy
+        ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">
+             Current value: $${(e.held_value||0).toLocaleString(undefined,{maximumFractionDigits:0})}
+             &nbsp;|&nbsp; P&L: <span style="color:${(e.unreal_pct||0)>=0?'var(--up)':'var(--down)'}">${(e.unreal_pct||0).toFixed(1)}%</span>
+           </div>` : '';
+      return `<div style="padding:12px 14px;border:1px solid ${colDim};border-radius:8px;margin-bottom:8px;background:${colDim}">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <span style="font-weight:700;font-size:13px;color:${col}">${isBuy?'✅ WOULD BUY':'🔴 WOULD SELL'}</span>
+          <span style="font-weight:700;font-size:15px;color:var(--text)">${e.ticker}</span>
+          <span style="font-family:var(--ff-mono);font-size:11px;padding:2px 8px;border-radius:4px;background:rgba(59,130,246,0.06)">Emp WR ${empWR}</span>
+          ${e.score!=null ? `<span style="font-family:var(--ff-mono);font-size:11px;padding:2px 8px;border-radius:4px;background:rgba(59,130,246,0.05);color:var(--muted)">score ${e.score}</span>` : ''}
+          ${isBuy ? `<span style="font-family:var(--ff-mono);font-size:11px;color:${col}">$${(e.notional||0).toLocaleString(undefined,{maximumFractionDigits:0})} (${e.size_pct||0}%${e.size_tag==='high-conviction'?' ⭐':''})</span>` : ''}
+          <span style="font-size:10px;color:var(--muted);margin-left:auto">${srcIcon} ${srcLabel}</span>
+        </div>
+        <div style="font-size:12px;color:#94A3B8;margin-bottom:6px;font-style:italic">"${e.reason||'—'}"</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+          ${ueHtml} ${holdHtml}
+          ${e.deep_score!=null ? `<span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">Deep ${e.deep_score}/100</span>` : ''}
+        </div>
+        ${flags.length ? `<div style="font-size:10px;color:var(--neutral);margin-top:5px">⚠ ${flags.join(' · ')}</div>` : ''}
+        ${strengths ? `<div style="font-size:11px;color:#22c55e;margin-top:5px">+ ${strengths}</div>` : ''}
+        ${risks     ? `<div style="font-size:11px;color:#ef4444;margin-top:2px">− ${risks}</div>`     : ''}
+        ${sellDetails}
+      </div>`;
+    }).join('');
+  }
+
+  // Exit candidates
+  const exits = rep.exit_candidates || [];
+  if (exits.length) {
+    document.getElementById('drExitSection').style.display = '';
+    document.getElementById('drExits').innerHTML = exits.map(e =>
+      `<div style="padding:8px 12px;border-radius:6px;background:rgba(255,77,79,0.06);border:1px solid rgba(255,77,79,0.2);margin-bottom:6px;font-size:12px">
+         🚪 <strong style="color:var(--down)">${e.ticker||'?'}</strong> — ${e.reason||'Risk management trigger'}
+       </div>`
+    ).join('');
+  }
+
+  // Skipped
+  const skips = rep.would_skip || [];
+  if (skips.length) {
+    document.getElementById('drSkipSection').style.display = '';
+    document.getElementById('drSkips').innerHTML = skips.map(s =>
+      `<div style="padding:3px 0;border-bottom:1px solid rgba(59,130,246,0.04)">⛔ <strong>${s.ticker}</strong> (${s.action}) — ${s.reason}</div>`
+    ).join('');
+  }
+}
+
+async function toggleOptions() {
+  const r = await _fetch('/api/options/toggle', {method:'POST'});
+  const d = await r.json();
+  showToast(d.message, d.enabled ? 'var(--up)' : 'var(--down)');
+  updateOptionsBadge(d.enabled);
+}
+
+function updateOptionsBadge(enabled) {
+  const badge = document.getElementById('optionsEnabledBadge');
+  const btn   = document.getElementById('btnToggleOptions');
+  if (enabled) {
+    badge.textContent = 'OPTIONS ENABLED';
+    badge.style.background = 'var(--up-dim)';
+    badge.style.color = 'var(--up)';
+    badge.style.borderColor = 'rgba(59,130,246,0.25)';
+    btn.textContent = 'Disable Options';
+  } else {
+    badge.textContent = 'OPTIONS DISABLED';
+    badge.style.background = 'var(--down-dim)';
+    badge.style.color = 'var(--down)';
+    badge.style.borderColor = 'rgba(255,77,109,0.2)';
+    btn.textContent = 'Enable Options';
+  }
+}
+
+async function refreshOptions() {
+  const r = await _fetch('/api/options/positions');
+  const d = await r.json();
+
+  updateOptionsBadge(d.enabled);
+
+  const tbody = document.getElementById('optionsBody');
+  if (!d.positions || d.positions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">No open options positions</div></td></tr>';
+  } else {
+    tbody.innerHTML = d.positions.map(p => {
+      const buyDate = p.buy_date ? p.buy_date.substring(0,10) : '';
+      const dateLabel = buyDate ? `<div style="font-size:10px;color:var(--muted);margin-top:2px">${buyDate}</div>` : '';
+      return `
+      <tr>
+        <td><span class="ticker-badge" style="font-size:11px">${p.symbol}</span></td>
+        <td><span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">${p.strategy || '—'}</span></td>
+        <td style="font-family:var(--ff-mono);font-size:12px">${p.qty}</td>
+        <td style="font-family:var(--ff-mono);font-size:12px">$${p.price?.toFixed(2) || '—'}</td>
+        <td style="font-family:var(--ff-mono);font-size:12px">$${p.value?.toFixed(2) || '—'}</td>
+        <td class="${p.pl >= 0 ? 'pl-positive' : 'pl-negative'}">${p.pl >= 0 ? '+' : ''}$${p.pl?.toFixed(2) || '—'} (${p.pl_pct?.toFixed(1) || '—'}%)${dateLabel}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Options history
+  const histEl = document.getElementById('optionsHistoryList');
+  const rh = await _fetch('/api/options/history');
+  const dh = await rh.json();
+  if (!dh.trades || dh.trades.length === 0) {
+    histEl.innerHTML = '<div class="empty-state">No options trades yet</div>';
+  } else {
+    histEl.innerHTML = dh.trades.slice().reverse().slice(0,10).map(t => `
+      <div class="history-item">
+        <span class="history-date">${t.date ? t.date.substring(0,16) : '—'}</span>
+        <span class="signal-action ${t.strategy?.includes('CALL') ? 'buy' : t.strategy?.includes('PUT') ? 'sell' : 'hold'}" style="min-width:80px;font-size:10px">${t.strategy || '?'}</span>
+        <span class="signal-ticker">${t.ticker}</span>
+        <span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);flex:1">${t.contract}</span>
+        <span style="font-family:var(--ff-mono);font-size:10px;color:${t.pnl > 0 ? 'var(--up)' : t.pnl < 0 ? 'var(--down)' : 'var(--muted)'}">${t.pnl != null ? (t.pnl >= 0 ? '+$'+t.pnl.toFixed(2) : '-$'+Math.abs(t.pnl).toFixed(2)) : '⏳ Open'}</span>
+      </div>
+    `).join('');
+  }
+}
+
+// refreshPersonas removed — persona simulator replaced by uncertainty engine + thesis builder.
+// Uncertainty data is now in the Analytics tab (/api/v2/uncertainty).
+async function refreshPersonas() { /* no-op */ }
+
+async function refreshSectorScout() {
+  const r = await _fetch('/api/sector/picks');
+  if (!r.ok) return;
+  const d = await r.json();
+  const el    = document.getElementById('sectorScoutContent');
+  const ageEl = document.getElementById('sectorScoutAge');
+
+  if (d.error || !d.picks || d.picks.length === 0) {
+    el.innerHTML = '<div class="empty-state">No sector picks yet — runs Tue + Thu 08:50 ET</div>';
+    return;
+  }
+
+  if (d.updated_at) {
+    try {
+      const updated = new Date(d.updated_at);
+      const ageDays = Math.floor((Date.now() - updated) / 86400000);
+      ageEl.textContent = ageDays < 1 ? 'Updated today' : `Updated ${ageDays}d ago`;
+      ageEl.style.color = ageDays > 5 ? '#f59e0b' : 'var(--muted)';
+    } catch(e) {}
+  }
+
+  // Top sectors row
+  const topSectors = (d.top_sectors || []).map(([name, ret]) =>
+    `<span style="font-family:var(--ff-mono);font-size:10px;padding:3px 9px;border-radius:4px;
+      background:${ret >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)'};
+      color:${ret >= 0 ? 'var(--up)' : 'var(--down)'}">
+      ${name} ${ret >= 0 ? '+' : ''}${ret.toFixed(1)}%
+    </span>`
+  ).join('');
+
+  // Pick cards
+  const pickCards = d.picks.map(p => {
+    const mo3col = p.mo3 >= 0 ? 'var(--up)' : 'var(--down)';
+    const mo1col = p.mo1 >= 0 ? 'var(--up)' : 'var(--down)';
+    return `<div style="flex:1;min-width:160px;padding:10px 12px;border-radius:8px;
+        background:rgba(59,130,246,0.04);border:1px solid rgba(59,130,246,0.07)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-weight:700;font-size:14px;color:var(--text)">${p.ticker}</span>
+        <span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">${p.sector||''}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px">$${(p.price||0).toFixed(2)} · $${(p.mktcap_b||0).toFixed(0)}B cap</div>
+      <div style="display:flex;gap:8px">
+        <span style="font-family:var(--ff-mono);font-size:10px;color:${mo3col}">3mo ${p.mo3 >= 0 ? '+' : ''}${(p.mo3||0).toFixed(1)}%</span>
+        <span style="font-family:var(--ff-mono);font-size:10px;color:${mo1col}">1mo ${p.mo1 >= 0 ? '+' : ''}${(p.mo1||0).toFixed(1)}%</span>
+        <span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">${(p.avg_vol_m||0).toFixed(1)}M vol</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center">
+      <span style="font-size:11px;color:var(--muted);margin-right:4px">Top sectors:</span>
+      ${topSectors || '<span style="font-size:11px;color:var(--muted)">—</span>'}
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      ${pickCards}
+    </div>
+    <div style="margin-top:10px;font-size:11px;color:var(--muted)">
+      These ${d.picks.length} ticker${d.picks.length !== 1 ? 's' : ''} are added to the analysis watchlist alongside the main ${(d.main_watchlist||[]).length} — all pass through the same pre-filter and AI analysis.
+    </div>`;
+}
+
+async function refreshSectorOutlook() {
+  const r = await _fetch('/api/sector/outlook');
+  if (!r.ok) return;
+  const d = await r.json();
+  const el = document.getElementById('sectorOutlookContent');
+  if (!d.sectors || d.sectors.length === 0) {
+    el.innerHTML = '<div class="empty-state">No macro data yet — run the bot to populate environment scores</div>';
+    return;
+  }
+  const rows = d.sectors.map(s => {
+    const col = s.direction === 'BULLISH' ? 'var(--up)' : s.direction === 'BEARISH' ? 'var(--down)' : '#f59e0b';
+    const bg  = s.direction === 'BULLISH' ? 'rgba(34,197,94,0.07)' : s.direction === 'BEARISH' ? 'rgba(239,68,68,0.07)' : 'rgba(245,158,11,0.07)';
+    const arrow = s.direction === 'BULLISH' ? '↑' : s.direction === 'BEARISH' ? '↓' : '→';
+    const barW = Math.min(100, Math.abs(s.score));
+    const barCol = s.score >= 0 ? 'var(--up)' : 'var(--down)';
+    return `<div style="display:flex;align-items:flex-start;gap:12px;padding:8px 12px;border-radius:6px;background:${bg};margin-bottom:6px">
+      <div style="width:130px;flex-shrink:0">
+        <span style="font-weight:600;font-size:12px;color:var(--text)">${s.sector}</span>
+      </div>
+      <div style="width:80px;flex-shrink:0;display:flex;align-items:center;gap:6px">
+        <span style="font-family:var(--ff-mono);font-size:11px;color:${col};font-weight:700">${arrow} ${s.score > 0 ? '+' : ''}${s.score.toFixed(0)}</span>
+      </div>
+      <div style="flex:1">
+        <div style="height:4px;border-radius:2px;background:rgba(59,130,246,0.05);margin-bottom:6px;overflow:hidden">
+          <div style="height:100%;width:${barW}%;background:${barCol};border-radius:2px;transition:width 0.3s"></div>
+        </div>
+        <span style="font-size:10px;color:var(--muted);line-height:1.4">${s.rationale}</span>
+        ${s.momentum_30d !== undefined && s.momentum_30d !== null ? `<span style="font-family:var(--ff-mono);font-size:9px;margin-left:6px;color:${s.momentum_30d >= 0 ? 'var(--up)' : 'var(--down)'}">${s.momentum_30d >= 0 ? '▲' : '▼'} ${Math.abs(s.momentum_30d).toFixed(1)}% 30d actual</span>` : ''}
+      </div>
+      <div style="width:62px;flex-shrink:0;text-align:right">
+        <span style="font-family:var(--ff-mono);font-size:9px;padding:2px 6px;border-radius:4px;background:${bg};color:${col};border:1px solid ${col}22">${s.direction}</span>
+      </div>
+    </div>`;
+  }).join('');
+  const note = d.note ? `<div style="margin-top:10px;font-size:11px;color:var(--muted);padding:8px 10px;border-radius:6px;background:rgba(59,130,246,0.03);border:1px solid rgba(59,130,246,0.05)">${d.note}</div>` : '';
+  el.innerHTML = rows + note;
+}
+
+// ── Sector AI Analysis ───────────────────────────────────────────────────────
+
+async function loadSectorAnalysis() {
+  // Load cached result on page load — no tokens used, no auto-trigger
+  const r = await _fetch('/api/sector/ai_analysis');
+  if (!r.ok) return;
+  const d = await r.json();
+  if (d.sectors && d.sectors.length > 0) renderSectorAnalysis(d);
+}
+
+async function runSectorAnalysis() {
+  const btn = document.getElementById('sectorAIBtn');
+  const el  = document.getElementById('sectorAIContent');
+  btn.disabled  = true;
+  btn.textContent = '⏳ Analysing…';
+  el.innerHTML  = '<div class="empty-state">Running AI sector analysis — grabbing macro data and generating overview (~15s)…</div>';
+  try {
+    const r = await _fetch('/api/sector/ai_analysis', { method: 'POST' });
+    const d = await r.json();
+    renderSectorAnalysis(d);
+  } catch(e) {
+    el.innerHTML = `<div class="empty-state">Error: ${e.message}</div>`;
+  }
+  btn.disabled    = false;
+  btn.textContent = '↻ Refresh';
+}
+
+async function runSectorDeepDive(sector) {
+  const safeId = sector.replace(/[^a-zA-Z0-9]/g, '_');
+  const btn = document.getElementById('deepdive_' + safeId);
+  const resultEl = document.getElementById('deepdive_result_' + safeId);
+  if (btn)      { btn.disabled = true; btn.textContent = '⏳…'; }
+  if (resultEl) { resultEl.style.display = 'block'; resultEl.innerHTML = '<em style="font-size:11px;color:var(--muted)">Running deep dive analysis — this may take 15-20 seconds…</em>'; }
+  try {
+    const r = await _fetch('/api/sector/deep_dive', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sector })
+    });
+    const d = await r.json();
+    if (resultEl) {
+      if (d.error) {
+        resultEl.innerHTML = `<span style="color:var(--down);font-size:11px">Error: ${d.error}</span>`;
+      } else {
+        const escaped = d.analysis.replace(/</g,'&lt;').replace(/>/g,'&gt;').split('\\n').join('<br>');
+        resultEl.innerHTML = `<div style="font-size:12px;line-height:1.7;color:var(--text);white-space:pre-wrap">${escaped}</div>`;
+      }
+    }
+  } catch(e) {
+    if (resultEl) resultEl.innerHTML = `<span style="color:var(--down);font-size:11px">Error: ${e.message}</span>`;
+  }
+  if (btn) { btn.disabled = false; btn.textContent = '🔍 Deep Dive'; }
+}
+
+function renderSectorAnalysis(d) {
+  const el    = document.getElementById('sectorAIContent');
+  const ageEl = document.getElementById('sectorAIAge');
+
+  if (d.error && (!d.sectors || !d.sectors.length)) {
+    el.innerHTML = `<div class="empty-state">Error running analysis: ${d.error}</div>`;
+    return;
+  }
+  if (!d.sectors || !d.sectors.length) {
+    el.innerHTML = '<div class="empty-state">No analysis yet — click "Run Analysis"</div>';
+    return;
+  }
+
+  // Age badge
+  if (d.generated_at) {
+    try {
+      const gen    = new Date(d.generated_at.endsWith('Z') ? d.generated_at : d.generated_at + 'Z');
+      const ageMin = Math.floor((Date.now() - gen) / 60000);
+      ageEl.textContent = ageMin < 2 ? 'just now' : ageMin < 60 ? ageMin + 'm ago' : Math.floor(ageMin/60) + 'h ago';
+    } catch(e) {}
+  }
+
+  const scores = {};
+  (d.sector_scores || []).forEach(s => { scores[s.sector] = s; });
+
+  let html = '';
+
+  // Macro summary card
+  if (d.macro_summary) {
+    html += `<div style="margin-bottom:16px;padding:12px 16px;background:rgba(99,102,241,0.08);border-radius:8px;border:1px solid rgba(99,102,241,0.22)">
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:5px">Market Overview</div>
+      <p style="margin:0;font-size:13px;color:var(--text);line-height:1.55">${d.macro_summary}</p>
+    </div>`;
+  }
+
+  d.sectors.forEach((s, i) => {
+    const rank  = i + 1;
+    const sc    = scores[s.sector] || {};
+    const col   = sc.direction === 'BULLISH' ? 'var(--up)' : sc.direction === 'BEARISH' ? 'var(--down)' : '#f59e0b';
+    const safeId = s.sector.replace(/[^a-zA-Z0-9]/g, '_');
+    const picks  = s.company_picks || [];
+    const isTop3 = rank <= 3;
+
+    // Company pick cards
+    let picksHtml = '';
+    if (picks.length > 0) {
+      picksHtml = `<div style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">` +
+        picks.map(p => `
+          <div style="padding:10px 12px;background:rgba(59,130,246,0.03);border-radius:6px;border:1px solid rgba(59,130,246,0.07)">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px">
+              <span style="font-family:var(--ff-mono);font-weight:700;font-size:13px;color:var(--text)">${p.ticker}</span>
+              <span style="font-size:10px;color:var(--muted);max-width:120px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</span>
+            </div>
+            <p style="margin:0 0 4px;font-size:11px;color:var(--text);line-height:1.45">📊 ${p.fundamental}</p>
+            <p style="margin:0 0 4px;font-size:11px;color:var(--muted);line-height:1.45">📈 ${p.technical}</p>
+            <p style="margin:0;font-size:11px;color:#f59e0b;line-height:1.45">⚡ ${p.entry_note}</p>
+          </div>`
+        ).join('') + `</div>`;
+    }
+
+    // Deep dive result area (hidden initially)
+    const ddResult = isTop3 ? `<div id="deepdive_result_${safeId}" style="display:none;margin-top:12px;padding:12px 14px;background:rgba(59,130,246,0.03);border-radius:6px;border:1px solid rgba(59,130,246,0.07)"></div>` : '';
+
+    html += `<div style="margin-bottom:10px;padding:12px 14px;border-radius:8px;background:rgba(59,130,246,0.03);border:1px solid rgba(59,130,246,0.06)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);min-width:20px">#${rank}</span>
+          <span style="font-weight:700;font-size:13px;color:var(--text)">${s.sector}</span>
+          ${sc.score !== undefined ? `<span style="font-family:var(--ff-mono);font-size:11px;color:${col};font-weight:700">${sc.score > 0 ? '+' : ''}${sc.score}</span>` : ''}
+          ${sc.momentum_30d !== null && sc.momentum_30d !== undefined ? `<span style="font-family:var(--ff-mono);font-size:10px;color:${sc.momentum_30d >= 0 ? 'var(--up)' : 'var(--down)'}">${sc.momentum_30d >= 0 ? '▲' : '▼'} ${Math.abs(sc.momentum_30d).toFixed(1)}% 30d</span>` : ''}
+        </div>
+        ${isTop3 ? `<button id="deepdive_${safeId}" class="btn btn-refresh" style="font-size:10px;padding:3px 10px" onclick="runSectorDeepDive('${s.sector}')">🔍 Deep Dive</button>` : ''}
+      </div>
+      <p style="margin:0 0 4px;font-size:12px;color:var(--text);line-height:1.55">${s.overview}</p>
+      <p style="margin:0;font-size:11px;color:rgba(239,68,68,0.8);line-height:1.4">⚠ ${s.key_risk}</p>
+      ${picksHtml}
+      ${ddResult}
+    </div>`;
+  });
+
+  el.innerHTML = html;
+}
+
+// refreshPersonaEnvironment removed — persona environment replaced by macro_regime V2 + uncertainty engine.
+// Macro data is now in the Analytics tab (Macro Regime V2 panel).
+async function refreshPersonaEnvironment() { /* no-op */ }
+async function _deadPersonaEnvironment_unused() {
+  const r = await _fetch('/api/persona/environment');
+  if (!r.ok) return;
+  const d = await r.json();
+
+  const el = document.getElementById('personaEnvContent');
+  const ageEl = document.getElementById('personaEnvAge');
+
+  if (d.error && !d.environment_scores) {
+    el.innerHTML = '<div class="empty-state" style="padding:24px">No environment data yet — will update Monday 08:55 ET</div>';
+    return;
+  }
+
+  // Age badge
+  if (d.updated_at) {
+    try {
+      const updated = new Date(d.updated_at);
+      const ageDays  = Math.floor((Date.now() - updated) / 86400000);
+      ageEl.textContent = ageDays < 1 ? 'Updated today' : `Updated ${ageDays}d ago`;
+      ageEl.style.color = ageDays > 8 ? '#f59e0b' : 'var(--muted)';
+    } catch(e) {}
+  }
+
+  const scores   = d.environment_scores   || {};
+  const biases   = d.persona_biases       || {};
+  const market   = d.macro_snapshot       || {};
+  const econ     = d.econ_snapshot        || {};
+  const summary  = d.environment_summary  || '';
+  const news     = d.weekly_news          || {};
+  const headlines = (news.headlines || []).slice(0, 5);
+
+  // Factor gauge: score -1 (bearish red) to +1 (bullish green)
+  const FACTOR_LABELS = {
+    inflation: 'Inflation',  rates: 'Rates',     vix: 'Volatility',
+    market: 'Market (YTD)', oil: 'Oil Price',   consumer: 'Consumer',
+    dollar: 'USD Strength', curve: 'Yield Curve',
+  };
+  const FACTOR_ICONS = {
+    inflation:'📈', rates:'🏦', vix:'⚡', market:'📊',
+    oil:'🛢️', consumer:'🛍️', dollar:'💵', curve:'📉',
+  };
+
+  function scoreColor(s) {
+    if (s >= 0.5)  return '#22c55e';
+    if (s >= 0.1)  return '#86efac';
+    if (s > -0.1)  return '#f59e0b';
+    if (s > -0.5)  return '#fca5a5';
+    return '#ef4444';
+  }
+  function scoreLabel(s) {
+    if (s >= 0.6)  return 'BULLISH';
+    if (s >= 0.15) return 'MILD +';
+    if (s > -0.15) return 'NEUTRAL';
+    if (s > -0.6)  return 'MILD −';
+    return 'BEARISH';
+  }
+
+  const gaugesHtml = Object.entries(FACTOR_LABELS).map(([k, label]) => {
+    const s    = scores[k] ?? 0;
+    const pct  = ((s + 1) / 2 * 100).toFixed(0);
+    const col  = scoreColor(s);
+    const lbl  = scoreLabel(s);
+    return `<div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+        <span style="font-size:12px">${FACTOR_ICONS[k]} ${label}</span>
+        <span style="font-family:var(--ff-mono);font-size:10px;color:${col}">${lbl} (${s >= 0 ? '+' : ''}${s.toFixed(2)})</span>
+      </div>
+      <div style="height:5px;background:rgba(59,130,246,0.07);border-radius:3px;overflow:hidden">
+        <div style="width:${pct}%;height:100%;background:${col};border-radius:3px;transition:width 0.4s"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Macro snapshot numbers
+  const snap = [
+    market.vix  != null ? `VIX ${market.vix.toFixed(1)}`                : null,
+    market.tnx  != null ? `10Y ${market.tnx.toFixed(2)}%`               : null,
+    market.irx  != null ? `3M ${market.irx.toFixed(2)}%`                : null,
+    market.oil  != null ? `WTI $${market.oil.toFixed(0)}`               : null,
+    market.dxy  != null ? `DXY ${market.dxy.toFixed(1)}`                : null,
+    market.spy_ytd_pct != null ? `SPY YTD ${market.spy_ytd_pct > 0 ? '+' : ''}${market.spy_ytd_pct.toFixed(1)}%` : null,
+    econ.cpi_yoy != null ? `CPI ${econ.cpi_yoy.toFixed(1)}% YoY`        : null,
+    econ.unemployment != null ? `Unemp ${econ.unemployment.toFixed(1)}%` : null,
+    econ.consumer_sentiment != null ? `Sent ${econ.consumer_sentiment.toFixed(0)}` : null,
+  ].filter(Boolean);
+
+  const snapHtml = snap.map(s =>
+    `<span style="font-family:var(--ff-mono);font-size:10px;padding:3px 8px;border-radius:4px;background:rgba(59,130,246,0.05);color:var(--muted)">${s}</span>`
+  ).join(' ');
+
+  // Persona bias mini-cards
+  const PERSONA_KEY_MAP = {
+    'Eleanor':'Eleanor','Marcus':'Marcus','Priya':'Priya','David':'David',
+    'Warren':'Warren','Grace':'Grace','Henry':'Henry','Sofia':'Sofia',
+    'Jake':'Jake','Aisha':'Aisha','Connor':'Connor','Tyler':'Tyler',
+    'Margaret':'Margaret','Sam':'Sam','Nina':'Nina',
+    'Fear Fred':'Fred','Bull Brad':'Brad','Victor':'Victor',
+    'Rachel':'Rachel','Dr. Chen':'DrChen','Leo':'Leo',
+  };
+
+  const personaBiasCards = Object.entries(biases).map(([key, b]) => {
+    const delta = b.risk_delta ?? 0;
+    const col   = delta > 0.1 ? '#22c55e' : delta < -0.1 ? '#ef4444' : '#f59e0b';
+    const arrow = delta > 0.1 ? '▲' : delta < -0.1 ? '▼' : '●';
+    const short = key.replace('DrChen','Dr.Chen');
+    return `<div title="${b.narrative || ''}" style="padding:5px 8px;border-radius:6px;background:rgba(59,130,246,0.04);border:1px solid rgba(59,130,246,0.06);cursor:help">
+      <div style="font-size:10px;font-weight:600;color:var(--text)">${short}</div>
+      <div style="font-family:var(--ff-mono);font-size:10px;color:${col}">${arrow} ${delta >= 0 ? '+' : ''}${delta.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+
+  // News headlines
+  const headlinesHtml = headlines.length
+    ? headlines.map(h =>
+        `<div style="font-size:11px;color:#64748B;padding:4px 0;border-bottom:1px solid rgba(59,130,246,0.05)">${h.title}</div>`
+      ).join('')
+    : '<div style="font-size:11px;color:var(--muted)">No headlines cached yet</div>';
+
+  el.innerHTML = `
+    <div style="padding:16px 20px 0">
+      ${summary ? `<div style="font-size:12px;color:#94A3B8;margin-bottom:12px;line-height:1.5;font-style:italic">"${summary}"</div>` : ''}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">${snapHtml}</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid rgba(59,130,246,0.06)">
+      <!-- Factor gauges -->
+      <div style="padding:16px 20px;border-right:1px solid rgba(59,130,246,0.06)">
+        <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">8 FACTOR GAUGES</div>
+        ${gaugesHtml}
+      </div>
+      <!-- News -->
+      <div style="padding:16px 20px">
+        <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">THIS WEEK'S KEY EVENTS</div>
+        ${headlinesHtml}
+      </div>
+    </div>
+
+    <!-- Per-persona bias grid -->
+    <div style="padding:16px 20px;border-top:1px solid rgba(59,130,246,0.06)">
+      <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">PER-PERSONA MACRO BIAS (hover for detail)</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px">
+        ${personaBiasCards || '<span style="color:var(--muted);font-size:11px">No bias data</span>'}
+      </div>
+    </div>`;
+}
+
+async function refreshCongress() {
+  const r = await _fetch('/api/congress/positions');
+  const d = await r.json();
+
+  const maxPos = d.max_positions || 6;
+  const count  = (d.positions || []).length;
+  document.getElementById('congressCountBadge').textContent = count + ' / ' + maxPos + ' slots';
+
+  const tbody = document.getElementById('congressBody');
+  if (!d.positions || d.positions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">No congress-triggered positions open</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = d.positions.map(p => {
+    const holdLeft = p.hold_days_remaining != null
+      ? (p.hold_days_remaining > 0 ? p.hold_days_remaining + 'd left' : 'EXIT WINDOW')
+      : (p.hold_days ? p.hold_days + 'd est.' : '—');
+    const holdColor = p.hold_days_remaining != null && p.hold_days_remaining <= 2
+      ? 'color:var(--down)' : 'color:#3B82F6';
+    const buyDate = p.buy_date ? p.buy_date.substring(0,10) : '';
+    const dateLabel = buyDate ? `<div style="font-size:10px;color:var(--muted);margin-top:2px">${buyDate}</div>` : '';
+    return `
+    <tr>
+      <td><span class="ticker-badge" style="color:#3B82F6">${p.ticker}</span></td>
+      <td style="font-family:var(--ff-mono);font-size:12px">${p.qty.toFixed(2)}</td>
+      <td style="font-family:var(--ff-mono);font-size:12px">$${p.price.toFixed(2)}</td>
+      <td style="font-family:var(--ff-mono);font-size:12px">$${p.value.toFixed(2)}</td>
+      <td class="${p.pl >= 0 ? 'pl-positive' : 'pl-negative'}">${p.pl >= 0 ? '+' : ''}$${p.pl.toFixed(2)} (${p.pl_pct.toFixed(1)}%)${dateLabel}</td>
+      <td style="font-family:var(--ff-mono);font-size:11px;${holdColor}">${holdLeft}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function refreshInsider() {
+  const r = await _fetch('/api/insider/positions');
+  const d = await r.json();
+
+  const maxPos = d.max_positions || 7;
+  const count  = (d.positions || []).length;
+  document.getElementById('insiderCountBadge').textContent = count + ' / ' + maxPos + ' slots';
+
+  const tbody = document.getElementById('insiderBody');
+  if (!d.positions || d.positions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state">No insider-triggered positions open</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = d.positions.map(p => {
+    const buyDate = p.buy_date ? p.buy_date.substring(0,10) : '';
+    const dateLabel = buyDate ? `<div style="font-size:10px;color:var(--muted);margin-top:2px">${buyDate}</div>` : '';
+    return `
+    <tr>
+      <td><span class="ticker-badge" style="color:var(--neutral)">${p.ticker}</span></td>
+      <td style="font-family:var(--ff-mono);font-size:12px">${p.qty.toFixed(2)}</td>
+      <td style="font-family:var(--ff-mono);font-size:12px">$${p.price.toFixed(2)}</td>
+      <td style="font-family:var(--ff-mono);font-size:12px">$${p.value.toFixed(2)}</td>
+      <td class="${p.pl >= 0 ? 'pl-positive' : 'pl-negative'}">${p.pl >= 0 ? '+' : ''}$${p.pl.toFixed(2)} (${p.pl_pct.toFixed(1)}%)${dateLabel}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function generateReport(type) {
+  showToast(`Generating ${type} report...`, 'var(--accent)');
+  const r = await _fetch(`/api/report/${type}`, {method:'POST'});
+  const d = await r.json();
+  if (d.ok) {
+    showToast(`${type} report sent to your email! 📧`, 'var(--up)');
+  } else {
+    showToast(`Error: ${d.message}`, 'var(--down)');
+  }
+}
+
+// ── Main tab switching ──────────────────────────────────────────────────────
+function switchMainTab(tab) {
+  ['dashboard', 'research', 'analytics', 'markets', 'display'].forEach(t => {
+    const panel = document.getElementById('mainTab-' + t);
+    if (panel) panel.style.display = (t === tab) ? '' : 'none';
+    const btn = document.getElementById('tabBtn-' + t);
+    if (btn) {
+      btn.style.borderBottomColor = (t === tab) ? 'var(--accent)' : 'transparent';
+      btn.style.color = (t === tab) ? 'var(--accent)' : 'var(--muted)';
+    }
+  });
+  if (tab === 'research')  { syncResearchTabContent(); }
+  if (tab === 'analytics') { refreshAnalytics(); }
+  if (tab === 'markets')   { initMarketsTab(); }
+}
+
+// ── Research sub-tab switching ──────────────────────────────────────────────
+function switchResTab(tab) {
+  ['stock', 'sector', 'social'].forEach(t => {
+    document.getElementById('resContent-' + t).style.display = (t === tab) ? '' : 'none';
+    const btn = document.getElementById('resTab-' + t);
+    if (btn) {
+      btn.style.background  = (t === tab) ? 'rgba(59,130,246,0.12)' : 'none';
+      btn.style.color       = (t === tab) ? 'var(--accent)' : 'var(--muted)';
+    }
+  });
+  if (tab === 'sector') syncResearchTabContent();
+}
+
+// Copy sector/persona content from main dashboard panels into research tab mirrors
+function syncResearchTabContent() {
+  const maps = [
+    ['sectorScoutContent', 'resSectorScoutContent'],
+    ['sectorOutlookContent', 'resSectorOutlookContent'],
+    ['sectorAIContent', 'resSectorAIContent'],
+  ];
+  maps.forEach(([src, dst]) => {
+    const s = document.getElementById(src);
+    const d = document.getElementById(dst);
+    if (s && d && s.innerHTML && !s.innerHTML.includes('Loading')) {
+      d.innerHTML = s.innerHTML;
+    }
+  });
+}
+
+function syncPersonaToResearch() { /* no-op — persona tab removed */ }
+
+// ── Stock Research ──────────────────────────────────────────────────────────
+async function runResearch() {
+  const ticker = (document.getElementById('researchTickerInput').value || '').trim().toUpperCase();
+  if (!ticker) return;
+  document.getElementById('researchResults').style.display = 'none';
+  document.getElementById('researchError').style.display   = 'none';
+  document.getElementById('researchLoading').style.display = '';
+  document.getElementById('researchBtn').disabled = true;
+
+  try {
+    const resp = await _fetch('/api/research', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ticker}),
+    });
+    const d = await resp.json();
+    document.getElementById('researchLoading').style.display = 'none';
+    document.getElementById('researchBtn').disabled = false;
+
+    if (d.error) {
+      document.getElementById('researchError').textContent = '⚠ ' + d.error;
+      document.getElementById('researchError').style.display = '';
+      return;
+    }
+    renderResearch(d);
+    document.getElementById('researchResults').style.display = '';
+  } catch(e) {
+    document.getElementById('researchLoading').style.display = 'none';
+    document.getElementById('researchBtn').disabled = false;
+    document.getElementById('researchError').textContent = '⚠ Network error: ' + e.message;
+    document.getElementById('researchError').style.display = '';
+  }
+}
+
+function metricRow(label, val, colour) {
+  const c = colour || 'var(--text)';
+  return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(59,130,246,0.04)">
+    <span style="font-size:11px;color:var(--muted)">${label}</span>
+    <span style="font-family:var(--ff-mono);font-size:11px;color:${c};font-weight:500">${val}</span>
+  </div>`;
+}
+
+function colourPct(val) {
+  if (!val || val === 'N/A') return 'var(--text)';
+  const n = parseFloat(val);
+  if (isNaN(n)) return 'var(--text)';
+  return n >= 0 ? 'var(--up)' : 'var(--down)';
+}
+
+function verdictStyle(v) {
+  if (!v) return {bg:'rgba(59,130,246,0.05)',color:'var(--muted)'};
+  const u = v.toUpperCase();
+  if (u.includes('STRONG BUY'))  return {bg:'rgba(34,197,94,0.12)',color:'var(--up)'};
+  if (u.includes('BUY'))         return {bg:'rgba(34,197,94,0.08)',color:'var(--up)'};
+  if (u.includes('STRONG SELL')) return {bg:'rgba(255,77,109,0.12)',color:'var(--down)'};
+  if (u.includes('SELL'))        return {bg:'rgba(255,77,109,0.08)',color:'var(--down)'};
+  return {bg:'rgba(240,180,41,0.08)',color:'var(--neutral)'};
+}
+
+function renderResearch(d) {
+  // Header
+  document.getElementById('rTicker').textContent  = d.ticker || '';
+  document.getElementById('rName').textContent    = d.name   || '';
+  document.getElementById('rExchange').textContent= d.exchange || (d.is_asx ? 'ASX' : 'US');
+  document.getElementById('rType').textContent    = d.is_etf ? 'ETF / FUND' : 'STOCK';
+  document.getElementById('rSector').textContent  = [d.sector, d.industry].filter(Boolean).join(' · ');
+  document.getElementById('rMktCap').textContent  = 'Market Cap: ' + (d.mkt_cap || 'N/A');
+
+  const priceEl  = document.getElementById('rPrice');
+  const changeEl = document.getElementById('rChange');
+  priceEl.textContent  = d.cur_price ? (d.currency || '') + ' ' + d.cur_price.toFixed(d.cur_price < 10 ? 4 : 2) : 'N/A';
+  if (d.day_change !== null && d.day_change !== undefined) {
+    const pct = (d.day_change * 100).toFixed(2);
+    changeEl.textContent  = (d.day_change >= 0 ? '+' : '') + pct + '%';
+    changeEl.style.color  = d.day_change >= 0 ? 'var(--up)' : 'var(--down)';
+  }
+
+  // Verdict banner
+  const ai   = d.ai_report || {};
+  const vs   = verdictStyle(ai.verdict);
+  const vEl  = document.getElementById('rVerdict');
+  vEl.style.background = vs.bg;
+  vEl.style.color      = vs.color;
+  vEl.style.border     = '1px solid ' + vs.color + '33';
+  document.getElementById('rVerdictLabel').textContent  = ai.verdict || 'N/A';
+  document.getElementById('rVerdictReason').textContent = ai.verdict_reason || '';
+  document.getElementById('rScore').textContent         = ai.score ? ai.score + ' / 10' : '—';
+
+  // 52-week range
+  document.getElementById('r52Low').textContent  = d.week52_low  ? (d.currency||'') + ' ' + d.week52_low.toFixed(2)  : '';
+  document.getElementById('r52High').textContent = d.week52_high ? (d.currency||'') + ' ' + d.week52_high.toFixed(2) : '';
+  const pos = d.week52_pos !== null && d.week52_pos !== undefined ? d.week52_pos : 50;
+  document.getElementById('r52Bar').style.width  = pos + '%';
+  document.getElementById('r52Dot').style.left   = pos + '%';
+
+  // Sparkline
+  if (d.sparkline && d.sparkline.length > 1) {
+    if (researchSparkChart) researchSparkChart.destroy();
+    const ctx = document.getElementById('researchSparkline').getContext('2d');
+    const isUp = d.sparkline[d.sparkline.length-1] >= d.sparkline[0];
+    const clr     = isUp ? '#22C55E' : '#EF4444';
+    const clrFade = isUp ? 'rgba(34,197,94,0.20)' : 'rgba(239,68,68,0.20)';
+    const clrZero = isUp ? 'rgba(34,197,94,0)' : 'rgba(239,68,68,0)';
+    researchSparkChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: d.sparkline.map((_,i)=>i), datasets: [{
+        data: d.sparkline, borderColor: clr, borderWidth: 1.5,
+        pointRadius: 0, fill: true,
+        backgroundColor: (ctx2) => {
+          const g = ctx2.chart.ctx.createLinearGradient(0,0,0,50);
+          g.addColorStop(0, clrFade); g.addColorStop(1, clrZero); return g;
+        },
+      }]},
+      options: { responsive:true, plugins:{legend:{display:false},tooltip:{enabled:false}},
+                 scales:{x:{display:false},y:{display:false}} },
+    });
+  }
+
+  // Valuation
+  document.getElementById('rValuation').innerHTML = [
+    metricRow('P/E (Trailing)', d.pe_trailing, d.pe_vs_sector && d.pe_vs_sector.startsWith('-') ? 'var(--up)' : d.pe_vs_sector !== 'N/A' ? 'var(--down)' : 'var(--text)'),
+    metricRow('P/E (Forward)',  d.pe_forward),
+    metricRow('P/B',           d.pb_ratio),
+    metricRow('EV/EBITDA',     d.ev_ebitda),
+    metricRow('PEG',           d.peg),
+    metricRow('P/S',           d.ps_ratio),
+    metricRow('FCF Yield',     d.fcf_yield),
+    metricRow('Div Yield',     d.div_yield),
+    metricRow('Payout Ratio',  d.payout_ratio),
+    metricRow('vs Sector P/E', d.pe_vs_sector, d.pe_vs_sector && d.pe_vs_sector.startsWith('-') ? 'var(--up)' : 'var(--down)'),
+  ].join('');
+
+  // Growth
+  document.getElementById('rGrowth').innerHTML = [
+    metricRow('Revenue Growth 1yr', d.rev_g1,   colourPct(d.rev_g1)),
+    metricRow('Revenue CAGR 3yr',   d.rev_g3,   colourPct(d.rev_g3)),
+    metricRow('Earnings Growth',    d.eg_annual, colourPct(d.eg_annual)),
+    metricRow('Revenue TTM',        d.revenue_ttm),
+    metricRow('Gross Margin',       d.gross_margin),
+    metricRow('Operating Margin',   d.op_margin),
+    metricRow('Net Margin',         d.net_margin),
+    metricRow('ROE',                d.roe),
+    metricRow('ROA',                d.roa),
+  ].join('');
+
+  // Health
+  document.getElementById('rHealth').innerHTML = [
+    metricRow('Debt / Equity',    d.debt_equity,  parseFloat(d.debt_equity) > 2 ? 'var(--down)' : 'var(--text)'),
+    metricRow('Current Ratio',    d.current_ratio, parseFloat(d.current_ratio) >= 1.5 ? 'var(--up)' : 'var(--down)'),
+    metricRow('Quick Ratio',      d.quick_ratio),
+    metricRow('Interest Coverage',d.interest_cov, parseFloat(d.interest_cov) >= 3 ? 'var(--up)' : 'var(--down)'),
+    metricRow('Total Cash',       d.total_cash),
+    metricRow('Total Debt',       d.total_debt),
+  ].join('');
+
+  // Technical
+  const rsi = d.rsi;
+  const rsiColour = rsi ? (rsi >= 70 ? 'var(--down)' : rsi <= 35 ? 'var(--up)' : 'var(--text)') : 'var(--text)';
+  document.getElementById('rTechnical').innerHTML = [
+    metricRow('RSI (14d)',    rsi !== null && rsi !== undefined ? rsi : 'N/A', rsiColour),
+    metricRow('Beta',         d.beta),
+    metricRow('vs 50d MA',    d.ma50_dist,   colourPct(d.ma50_dist)),
+    metricRow('vs 200d MA',   d.ma200_dist,  colourPct(d.ma200_dist)),
+    metricRow('52wk Position',d.week52_pos !== null && d.week52_pos !== undefined ? d.week52_pos + '%' : 'N/A'),
+    metricRow('Volume Ratio', d.vol_ratio),
+  ].join('');
+
+  // Analyst consensus bar
+  const con = d.consensus;
+  if (con && con.total > 0) {
+    const bars = [
+      {label:'SBuy', n:con.strong_buy,  c:'var(--up)'},
+      {label:'Buy',  n:con.buy,         c:'rgba(34,197,94,0.65)'},
+      {label:'Hold', n:con.hold,        c:'var(--neutral)'},
+      {label:'Sell', n:con.sell,        c:'rgba(239,68,68,0.65)'},
+      {label:'SSell',n:con.strong_sell, c:'var(--down)'},
+    ];
+    let barHtml = '<div style="display:flex;height:24px;border-radius:6px;overflow:hidden;margin-bottom:8px">';
+    bars.forEach(b => {
+      const w = (b.n / con.total * 100).toFixed(1);
+      if (b.n > 0) barHtml += `<div style="width:${w}%;background:${b.c};display:flex;align-items:center;justify-content:center;font-family:var(--ff-mono);font-size:9px;color:#fff" title="${b.label}: ${b.n}">${b.n}</div>`;
+    });
+    barHtml += '</div>';
+    barHtml += `<div style="font-size:11px;color:var(--muted)">${con.total} analysts · <span style="color:var(--up)">${con.pct_bullish}% bullish</span></div>`;
+    document.getElementById('rConsensusBar').innerHTML = barHtml;
+  } else {
+    document.getElementById('rConsensusBar').innerHTML = '<div style="font-size:11px;color:var(--muted)">No analyst coverage data</div>';
+  }
+  document.getElementById('rPriceTarget').innerHTML = d.pt_mean !== 'N/A' ?
+    `<div style="font-family:var(--ff-mono);font-size:18px;font-weight:700;color:var(--text)">${d.pt_mean}</div>
+     <div style="font-size:10px;color:var(--muted)">Consensus target</div>
+     <div style="font-size:11px;color:var(--muted);margin-top:4px">${d.pt_low} — ${d.pt_high}</div>
+     <div style="font-size:12px;margin-top:4px;color:${colourPct(d.pt_upside)}">${d.pt_upside} implied</div>` :
+    '<div style="font-size:11px;color:var(--muted)">No target data</div>';
+
+  // Macro
+  const mac = d.macro || {};
+  const regimeC = mac.regime === 'BULL' ? 'var(--up)' : mac.regime === 'BEAR' ? 'var(--down)' : 'var(--neutral)';
+  document.getElementById('rMacro').innerHTML = `
+    <div style="display:flex;gap:16px;flex-wrap:wrap">
+      ${metricRow('Market Regime', mac.regime || 'N/A', regimeC)}
+      ${metricRow('VIX',           mac.vix || 'N/A')}
+      ${mac.sector_label ? metricRow('Sector 30d Perf', mac.sector_30d !== undefined ? (mac.sector_30d*100).toFixed(1)+'%' : 'N/A', colourPct(mac.sector_30d !== undefined ? mac.sector_30d*100+'%' : null)) : ''}
+      ${mac.sector_rank  ? metricRow('Sector Rank', '#'+mac.sector_rank+' / 11') : ''}
+    </div>`;
+
+  // AI Report
+  const report = d.ai_report || {};
+  function section(title, content, colour) {
+    if (!content) return '';
+    return `<div style="margin-bottom:16px">
+      <div style="font-family:var(--ff-mono);font-size:10px;color:${colour||'var(--muted)'};text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">${title}</div>
+      <div style="font-size:13px;color:var(--text);line-height:1.7">${content}</div>
+    </div>`;
+  }
+  function listSection(title, items, icon) {
+    if (!items || !items.length) return '';
+    return `<div style="margin-bottom:16px">
+      <div style="font-family:var(--ff-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">${title}</div>
+      ${items.map(i=>`<div style="display:flex;gap:8px;font-size:12px;color:var(--text);margin-bottom:4px;line-height:1.6"><span>${icon}</span><span>${i}</span></div>`).join('')}
+    </div>`;
+  }
+
+  // Fair value range
+  const fvHtml = (report.fair_value_low && report.fair_value_high) ?
+    `<div style="margin-bottom:16px;padding:12px 16px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:8px">
+      <div style="font-family:var(--ff-mono);font-size:10px;color:#3B82F6;margin-bottom:4px">FAIR VALUE RANGE</div>
+      <div style="font-size:20px;font-weight:700;color:var(--text)">${d.currency||''} ${report.fair_value_low?.toFixed(2)} – ${report.fair_value_high?.toFixed(2)}</div>
+      ${d.cur_price ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">Current: ${d.cur_price.toFixed(2)} (${((d.cur_price - (report.fair_value_low+report.fair_value_high)/2) / ((report.fair_value_low+report.fair_value_high)/2)*100).toFixed(1)}% vs midpoint)</div>` : ''}
+    </div>` : '';
+
+  const horizonBadge = report.recommendation_horizon ?
+    `<div style="display:inline-block;font-family:var(--ff-mono);font-size:10px;padding:4px 10px;border-radius:4px;background:rgba(59,130,246,0.05);color:var(--muted);margin-bottom:16px">${report.recommendation_horizon}</div>` : '';
+
+  document.getElementById('rAIReport').innerHTML =
+    fvHtml + horizonBadge +
+    section('Investment Thesis',       report.investment_thesis,      'var(--accent)') +
+    section('Valuation Assessment',    report.valuation_assessment,   '#3B82F6') +
+    section('Growth Outlook',          report.growth_outlook,         'var(--up)') +
+    section('Financial Health',        report.financial_health) +
+    section('Macro Tailwinds/Headwinds', report.macro_tailwinds) +
+    listSection('Key Risks',      report.key_risks,      '⚠️') +
+    listSection('Key Catalysts',  report.key_catalysts,  '⚡') +
+    section('Technical Note',          report.technical_note) +
+    section('3–6 Month Outlook',       report.three_to_six_month_outlook, 'var(--neutral)');
+
+  document.getElementById('rGeneratedAt').textContent = 'Generated: ' + (d.generated_at || '');
+}
+
+// ── Social Sentiment Search ─────────────────────────────────────────────────
+async function runSocialSearch() {
+  const ticker = (document.getElementById('socialTickerInput').value || '').trim().toUpperCase();
+  if (!ticker) return;
+  document.getElementById('socialResults').style.display = 'none';
+  document.getElementById('socialError').style.display   = 'none';
+  document.getElementById('socialLoading').style.display = '';
+
+  try {
+    // Re-use the research endpoint — it includes macro; for social we
+    // also hit the existing /api/analyse endpoint in dry-run mode per ticker
+    const resp = await _fetch('/api/research', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ticker}),
+    });
+    const d = await resp.json();
+    document.getElementById('socialLoading').style.display = 'none';
+    if (d.error) {
+      document.getElementById('socialError').textContent = '⚠ ' + d.error;
+      document.getElementById('socialError').style.display = '';
+      return;
+    }
+    // Display a friendly message since full social needs the main analysis pipeline
+    const ai = d.ai_report || {};
+    document.getElementById('socialReddit').innerHTML  = '<div style="font-size:12px;color:var(--muted);line-height:1.7">Social data is fetched as part of the full analysis cycle (Analyse Now). For a quick summary, see the AI report macro &amp; sentiment notes below.</div>';
+    document.getElementById('socialTwitter').innerHTML = '<div style="font-size:12px;color:var(--muted);line-height:1.7">Twitter/X sentiment is incorporated into the AI analyst report. Run <b>Analyse Now</b> from the dashboard for live sentiment data.</div>';
+    document.getElementById('socialRSS').innerHTML     = '<div style="font-size:12px;color:var(--muted);line-height:1.7">RSS headlines are aggregated each scan cycle and fed into the AI signal engine.</div>';
+    document.getElementById('socialSummary').innerHTML = ai.macro_tailwinds ?
+      `<div style="font-size:13px;color:var(--text);line-height:1.7">${ai.macro_tailwinds}</div>` :
+      '<div style="font-size:12px;color:var(--muted)">Run the research above to see macro & sentiment analysis.</div>';
+    document.getElementById('socialResults').style.display = '';
+  } catch(e) {
+    document.getElementById('socialLoading').style.display = 'none';
+    document.getElementById('socialError').textContent = '⚠ ' + e.message;
+    document.getElementById('socialError').style.display = '';
+  }
+}
+
+// ── V2 Analytics tab ────────────────────────────────────────────────────────
+function _v2Color(val, goodThresh, badThresh) {
+  if (val >= goodThresh) return 'var(--up)';
+  if (val <= badThresh)  return 'var(--down)';
+  return 'var(--muted)';
+}
+function _v2Pill(tier) {
+  const map = {STRONG:'strong',MEDIUM:'medium',WEAK:'weak',NONE:'none',
+                UPGRADE:'upgrade',DOWNGRADE:'downgrade',NEUTRAL:'neutral',
+                STRONG_BULL:'upgrade',MODERATE:'medium',CONTESTED:'weak',DIVIDED:'none'};
+  const cls = map[tier] || 'neutral';
+  return `<span class="v2-pill ${cls}">${tier}</span>`;
+}
+function _v2Kv(label, val, colorStyle='') {
+  return `<div class="v2-kv"><span class="k">${label}</span><b ${colorStyle}>${val}</b></div>`;
+}
+
+async function refreshAnalytics() {
+  try {
+    // ── Overview ──────────────────────────────────────────────────────────────
+    const ov = await _fetch('/api/v2/overview').then(r=>r.json());
+    document.getElementById('v2-stat-candidates').textContent = ov.candidate_count ?? '—';
+    document.getElementById('v2-stat-approved').textContent   = ov.approved_count  ?? '—';
+    document.getElementById('v2-stat-rejected').textContent   = ov.reject_count    ?? '—';
+    document.getElementById('v2-stat-score').textContent      = ov.avg_score       ?? '—';
+    document.getElementById('v2-stat-ev').textContent         = ov.avg_ev          ?? '—';
+    document.getElementById('v2-stat-top').textContent        = ov.top_plan        ?? '—';
+    document.getElementById('v2-stat-ver').textContent        = `${ov.schema_version ?? '—'} / ${ov.model_version ?? '—'}`;
+  } catch(e) { console.warn('v2 overview', e); }
+
+  try {
+    // ── Macro ─────────────────────────────────────────────────────────────────
+    const m = await _fetch('/api/v2/macro').then(r=>r.json());
+    const stressColor = m.macro_stress_score >= 3 ? 'color:var(--down)' : m.macro_stress_score >= 1 ? 'color:var(--neutral)' : '';
+    const breadthColor = m.breadth_label === 'BROAD' ? 'color:var(--up)' : m.breadth_label === 'NARROW' ? 'color:var(--down)' : '';
+    document.getElementById('v2-macro-body').innerHTML = [
+      _v2Kv('Regime', m.regime ?? '—'),
+      _v2Kv('Confidence', m.confidence ?? '—'),
+      _v2Kv('SPY price', m.spy_price ?? '—'),
+      _v2Kv('20D return', `${m.ret_20d_pct ?? '—'}%`),
+      _v2Kv('VIX', m.vix ?? '—'),
+      _v2Kv('Pos size mult', `${m.pos_size_mult ?? '—'}×`),
+      _v2Kv('10Y yield', `${m.yield_10y ?? '—'}% (${m.yield_trend ?? '—'})`, m.yield_trend==='RISING'?'style="color:var(--down)"':m.yield_trend==='FALLING'?'style="color:var(--up)"':''),
+      _v2Kv('Market breadth', `${m.breadth_label ?? '—'}${m.breadth_spread_pct != null ? ' ('+m.breadth_spread_pct+'%)' : ''}`, `style="${breadthColor}"`),
+      _v2Kv('Credit spread', `${m.credit_spread_pct ?? '—'}%`),
+      _v2Kv('Macro stress', `${m.macro_stress_score ?? 0}/5`, `style="${stressColor}"`),
+    ].join('') + `<div style="margin-top:8px;font-size:11px;color:var(--muted)">${m.recommendation ?? ''}</div>`;
+  } catch(e) { console.warn('v2 macro', e); }
+
+  try {
+    // ── Signal quality ────────────────────────────────────────────────────────
+    const sq = await _fetch('/api/v2/signal_quality').then(r=>r.json());
+    document.getElementById('v2-signal-tbody').innerHTML = sq.map(r => `<tr>
+      <td><span class="ticker-badge">${r.ticker}</span></td>
+      <td>${r.score}</td>
+      <td style="color:${r.ev>=1.5?'var(--up)':r.ev<1.0?'var(--down)':'inherit'}">${r.ev}</td>
+      <td>${r.empirical_wr}%</td>
+      <td>${r.size_pct}%</td>
+      <td>${r.stop_pct}%</td>
+      <td style="color:${r.risk>70?'var(--down)':r.risk>50?'var(--neutral)':'inherit'}">${r.risk}</td>
+      <td>${r.quality}</td>
+      <td>${r.price_action}</td>
+      <td>${r.event}</td>
+      <td style="color:var(--muted);font-size:11px">${r.source_tags}</td>
+      <td style="color:var(--muted);font-size:11px">${r.thesis}</td>
+    </tr>`).join('') || '<tr><td colspan="12" style="color:var(--muted);padding:16px">No approved plans yet.</td></tr>';
+  } catch(e) { console.warn('v2 signal quality', e); }
+
+  try {
+    // ── Uncertainty ───────────────────────────────────────────────────────────
+    const uc = await _fetch('/api/v2/uncertainty').then(r=>r.json());
+    document.getElementById('v2-uncertainty-tbody').innerHTML = uc.map(r => `<tr>
+      <td><span class="ticker-badge">${r.ticker}</span></td>
+      <td>${r.avg_score}</td>
+      <td>${r.quality}</td>
+      <td>${r.trend}</td>
+      <td>${r.event}</td>
+      <td>${r.macro}</td>
+      <td>${r.valuation_proxy}</td>
+      <td>${r.sector}</td>
+      <td style="color:${r.dispersion>22?'var(--down)':r.dispersion>15?'var(--neutral)':'inherit'}">${r.dispersion}</td>
+      <td>${_v2Pill(r.agreement)}</td>
+      <td style="color:${r.size_multiplier<0.5?'var(--down)':r.size_multiplier<1.0?'var(--neutral)':'inherit'}">${r.size_multiplier}×</td>
+    </tr>`).join('') || '<tr><td colspan="11" style="color:var(--muted);padding:16px">No uncertainty data yet.</td></tr>';
+  } catch(e) { console.warn('v2 uncertainty', e); }
+
+  try {
+    // ── Calibration ───────────────────────────────────────────────────────────
+    const cal = await _fetch('/api/v2/calibration').then(r=>r.json());
+    document.getElementById('v2-calibration-tbody').innerHTML = cal.map(r => `<tr>
+      <td style="font-family:var(--ff-mono)">${r.bucket}</td>
+      <td>${r.trades}</td>
+      <td style="color:${r.win_rate>55?'var(--up)':r.win_rate<45?'var(--down)':'inherit'}">${r.win_rate}%</td>
+      <td style="color:${r.avg_return>0?'var(--up)':r.avg_return<0?'var(--down)':'inherit'}">${r.avg_return}%</td>
+      <td>${_v2Pill(r.tier)}</td>
+    </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted);padding:12px">No calibration data yet.</td></tr>';
+  } catch(e) { console.warn('v2 calibration', e); }
+
+  try {
+    // ── Post-trade ────────────────────────────────────────────────────────────
+    const pt = await _fetch('/api/v2/post_trade').then(r=>r.json());
+    const wrColor = pt.win_rate>55?'style="color:var(--up)"':pt.win_rate<45?'style="color:var(--down)"':'';
+    document.getElementById('v2-posttrade-body').innerHTML =
+      _v2Kv('Closed trades', pt.closed_count ?? 0) +
+      _v2Kv('Win rate', `${pt.win_rate ?? 0}%`, wrColor) +
+      _v2Kv('Avg win', `+${pt.avg_win ?? 0}%`, 'style="color:var(--up)"') +
+      _v2Kv('Avg loss', `${pt.avg_loss ?? 0}%`, 'style="color:var(--down)"') +
+      (pt.reasons||[]).slice(0,6).map(r=>_v2Kv(r.reason, r.count)).join('');
+  } catch(e) { console.warn('v2 post trade', e); }
+
+  try {
+    // ── Revisions ─────────────────────────────────────────────────────────────
+    const rev = await _fetch('/api/v2/revisions').then(r=>r.json());
+    document.getElementById('v2-revisions-tbody').innerHTML = rev.map(r => {
+      const tc = r.target_delta!=='—' ? (r.target_delta>0?'var(--up)':'var(--down)') : 'inherit';
+      const ec = r.eps_delta!=='—'    ? (r.eps_delta>0   ?'var(--up)':'var(--down)') : 'inherit';
+      const sig = r.signal.includes('UPGRADE')?'UPGRADE':r.signal.includes('DOWNGRADE')?'DOWNGRADE':'NEUTRAL';
+      return `<tr>
+        <td><span class="ticker-badge">${r.ticker}</span></td>
+        <td>${_v2Pill(sig)}</td>
+        <td style="color:${tc}">${r.target_delta!=='—'?r.target_delta+'%':'—'}</td>
+        <td style="color:${ec}">${r.eps_delta!=='—'?r.eps_delta+'%':'—'}</td>
+        <td style="color:var(--muted)">${r.date}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="5" style="color:var(--muted);padding:12px">No revision data yet.</td></tr>';
+  } catch(e) { console.warn('v2 revisions', e); }
+
+  try {
+    // ── Rejects ───────────────────────────────────────────────────────────────
+    const rj = await _fetch('/api/v2/rejects').then(r=>r.json());
+    document.getElementById('v2-rejects-tbody').innerHTML = rj.map(r => `<tr>
+      <td><span class="ticker-badge">${r.ticker}</span></td>
+      <td style="color:var(--down)">${r.reason}</td>
+      <td>${r.score}</td>
+      <td>${r.ev}</td>
+      <td>${r.risk}</td>
+    </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted);padding:12px">No rejects.</td></tr>';
+  } catch(e) { console.warn('v2 rejects', e); }
+
+  try {
+    // ── Ablation ──────────────────────────────────────────────────────────────
+    const abl = await _fetch('/api/v2/ablation').then(r=>r.json());
+    const verdictColor = v => v==='KEEP'?'var(--up)':v==='DROP'||v==='INVERT'?'var(--down)':'var(--neutral)';
+    document.getElementById('v2-ablation-tbody').innerHTML = abl.map(r => `<tr>
+      <td style="font-size:11px">${r.feature}</td>
+      <td style="color:${r.lift>0.05?'var(--up)':r.lift<-0.03?'var(--down)':'inherit'}">${r.lift}</td>
+      <td>${r.high_wr}%</td>
+      <td>${r.low_wr}%</td>
+      <td>${r.n_high}/${r.n_low}</td>
+      <td style="color:${verdictColor(r.verdict)};font-weight:700">${r.verdict}</td>
+    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);padding:12px">No ablation data yet. Runs every Friday.</td></tr>';
+  } catch(e) { console.warn('v2 ablation', e); }
+
+  try {
+    // ── Replay ────────────────────────────────────────────────────────────────
+    const rp = await _fetch('/api/v2/replay').then(r=>r.json());
+    if (rp && rp.total_decisions) {
+      const wrC = rp.win_rate>55?'style="color:var(--up)"':rp.win_rate<45?'style="color:var(--down)"':'';
+      const pnlC = rp.avg_pnl>0?'style="color:var(--up)"':'style="color:var(--down)"';
+      let html = _v2Kv('Run at', (rp.run_at||'—').slice(0,16))
+        + _v2Kv('Total decisions replayed', rp.total_decisions)
+        + _v2Kv('Passed all filters', rp.passed_filters)
+        + _v2Kv('Had trade match', rp.had_trade)
+        + _v2Kv('Win rate (matched)', `${rp.win_rate}%`, wrC)
+        + _v2Kv('Avg P&L', `${rp.avg_pnl}%`, pnlC)
+        + _v2Kv('Avg size reduction (UE)', `${rp.avg_size_reduction}%`);
+      if (rp.blocked && Object.keys(rp.blocked).length) {
+        html += '<div style="margin-top:8px;font-size:11px;color:var(--muted)">Block reasons:</div>';
+        html += Object.entries(rp.blocked).map(([k,v])=>_v2Kv(k,`${v}×`)).join('');
+      }
+      document.getElementById('v2-replay-body').innerHTML = html;
+    }
+  } catch(e) { console.warn('v2 replay', e); }
+
+  try {
+    // ── Shadow ────────────────────────────────────────────────────────────────
+    const sh = await _fetch('/api/v2/shadow').then(r=>r.json());
+    document.getElementById('v2-shadow-body').innerHTML =
+      _v2Kv('V1 BUY signals (latest scan)', sh.v1_buy_count ?? '—') +
+      _v2Kv('V2 approved plans', sh.v2_plan_count ?? '—') +
+      _v2Kv('V2 generated at', sh.generated_at ?? '—') +
+      _v2Kv('Top V2 tickers', (sh.v2_top_tickers||[]).join(', ') || '—');
+  } catch(e) { console.warn('v2 shadow', e); }
+}
+
+function refreshAll() {
+  refreshStatus();
+  refreshPortfolio();
+  refreshSignals();
+  refreshLog();
+  refreshHistory();
+  refreshSettings();
+  refreshChart();
+  refreshOptions();
+  refreshMacro();
+  refreshSectorScout();
+  refreshSectorOutlook();
+  loadSectorAnalysis();
+  refreshCongress();
+  refreshInsider();
+}
+
+// Auto refresh every 30 seconds
+refreshAll();
+setInterval(refreshAll, 30000);
+
+// ── Markets Tab ──────────────────────────────────────────────────────────
+let _mktData      = null;
+let _mktPeriod    = 30;
+let _mktMainChart = null;
+let _mktActive    = new Set(); // active ticker keys (ticker name or '__spy__' / '__portfolio__')
+let _mktColorMap  = {};        // ticker -> color, stable across re-renders
+
+const MKT_PALETTE = [
+  '#00F0C8','#3B82F6','#F59E0B','#F43F5E','#A78BFA',
+  '#34D399','#FB923C','#60A5FA','#E879F9','#FBBF24',
+  '#4ADE80','#F87171','#38BDF8','#C084FC','#FDE047',
+];
+
+function setMktPeriod(d) {
+  _mktPeriod = d;
+  document.querySelectorAll('.mkt-period-btn').forEach(b => b.classList.toggle('active', +b.dataset.days === d));
+  loadMarketData();
+}
+
+async function loadMarketData() {
+  document.getElementById('mktLoading').style.display = '';
+  document.getElementById('mktError').style.display   = 'none';
+  try {
+    const r = await _fetch('/api/charts/prices?days=' + _mktPeriod);
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    _mktData = d;
+    // Assign stable colors to any new tickers
+    const tickers = Object.keys(d.tickers || {});
+    let ci = 0;
+    // Preserve existing color assignments
+    tickers.forEach(t => {
+      if (!_mktColorMap[t]) {
+        // pick next unused palette slot
+        const used = new Set(Object.values(_mktColorMap));
+        while (used.has(MKT_PALETTE[ci % MKT_PALETTE.length])) ci++;
+        _mktColorMap[t] = MKT_PALETTE[ci % MKT_PALETTE.length];
+        ci++;
+      }
+    });
+    // Default: activate all tickers + SPY overlay, not portfolio
+    if (_mktActive.size === 0) {
+      tickers.forEach(t => _mktActive.add(t));
+      _mktActive.add('__spy__');
+    } else {
+      // Keep existing selections but add any brand-new tickers
+      tickers.forEach(t => { if (!_mktActive.has(t) && !_mktColorMap[t]) _mktActive.add(t); });
+      // Remove tickers that no longer exist
+      [..._mktActive].forEach(k => {
+        if (k !== '__spy__' && k !== '__portfolio__' && !_mktData.tickers[k]) _mktActive.delete(k);
+      });
+    }
+    buildPills();
+    renderMarketsView();
+  } catch(e) {
+    document.getElementById('mktError').style.display = '';
+    document.getElementById('mktError').textContent = 'Price data error: ' + e.message;
+  } finally {
+    document.getElementById('mktLoading').style.display = 'none';
+  }
+}
+
+/* Build/rebuild ticker pill bar from current _mktData */
+function buildPills() {
+  const bar = document.getElementById('mktPillBar');
+  const special = document.getElementById('mktSpecialPills');
+  if (!bar || !_mktData) return;
+
+  bar.innerHTML = '';
+  const tickers = Object.keys(_mktData.tickers || {});
+
+  tickers.forEach(ticker => {
+    const color  = _mktColorMap[ticker] || '#888';
+    const tdata  = _mktData.tickers[ticker];
+    const normed = _normalise(tdata.prices);
+    const ret    = normed.length ? normed[normed.length - 1] : 0;
+    const isOn   = _mktActive.has(ticker);
+    const retStr = (ret >= 0 ? '+' : '') + ret.toFixed(1) + '%';
+
+    const pill = document.createElement('button');
+    pill.className = 'mkt-pill' + (isOn ? '' : ' off');
+    pill.dataset.key = ticker;
+    pill.style.borderColor = color;
+    pill.style.color       = isOn ? color : '#888';
+    pill.style.background  = isOn ? color + '18' : 'transparent';
+    pill.innerHTML =
+      '<span style="font-weight:700;letter-spacing:0.5px">' + ticker + '</span>' +
+      '<span style="opacity:0.75;font-size:9px;color:' + (ret >= 0 ? 'var(--up)' : 'var(--down)') + '">' + retStr + '</span>';
+    pill.onclick = () => toggleMktTicker(ticker, pill, color);
+    bar.appendChild(pill);
+  });
+
+  // Special overlay pills (SPY, Portfolio)
+  special.innerHTML = '';
+  [
+    { key: '__spy__',       label: 'S&P 500',  color: '#64748B' },
+    { key: '__portfolio__', label: 'Portfolio', color: '#A78BFA' },
+  ].forEach(({ key, label, color }) => {
+    const isOn = _mktActive.has(key);
+    const pill = document.createElement('button');
+    pill.className = 'mkt-pill' + (isOn ? '' : ' off');
+    pill.dataset.key = key;
+    pill.style.borderColor = color;
+    pill.style.color       = isOn ? color : '#888';
+    pill.style.background  = isOn ? color + '18' : 'transparent';
+    pill.innerHTML = '<span style="font-weight:600">' + label + '</span>';
+    pill.onclick = () => toggleMktTicker(key, pill, color);
+    special.appendChild(pill);
+  });
+}
+
+function toggleMktTicker(key, pillEl, color) {
+  if (_mktActive.has(key)) {
+    _mktActive.delete(key);
+    pillEl.classList.add('off');
+    pillEl.style.color      = '#888';
+    pillEl.style.background = 'transparent';
+  } else {
+    _mktActive.add(key);
+    pillEl.classList.remove('off');
+    pillEl.style.color      = color;
+    pillEl.style.background = color + '18';
+  }
+  renderMarketsView();
+}
+
+function mktSetAll(on) {
+  const tickers = Object.keys((_mktData || {}).tickers || {});
+  if (on) {
+    tickers.forEach(t => _mktActive.add(t));
+    _mktActive.add('__spy__');
+  } else {
+    _mktActive.clear();
+  }
+  // Rebuild pill states without full DOM rebuild
+  document.querySelectorAll('.mkt-pill').forEach(pill => {
+    const key   = pill.dataset.key;
+    const color = _mktColorMap[key] ||
+      (key === '__spy__' ? '#64748B' : key === '__portfolio__' ? '#A78BFA' : '#888');
+    const isOn  = _mktActive.has(key);
+    pill.classList.toggle('off', !isOn);
+    pill.style.color      = isOn ? color : '#888';
+    pill.style.background = isOn ? color + '18' : 'transparent';
+  });
+  renderMarketsView();
+}
+
+function _normalise(prices) {
+  if (!prices || prices.length === 0) return [];
+  const base = prices[0];
+  return prices.map(p => base === 0 ? 0 : +((p - base) / base * 100).toFixed(3));
+}
+
+function _mkGradient(ctx, color, h) {
+  const g = ctx.createLinearGradient(0, 0, 0, h || 380);
+  g.addColorStop(0, color + '44');
+  g.addColorStop(1, color + '00');
+  return g;
+}
+
+function _annotationsForTicker(ticker, allDates, color) {
+  if (!_mktData || !_mktData.tickers[ticker]) return {};
+  const anns = {};
+  (_mktData.tickers[ticker].buy_dates || []).forEach((d, i) => {
+    if (allDates.includes(d)) {
+      anns['buy_' + ticker + '_' + i] = {
+        type: 'line', scaleID: 'x', value: d,
+        borderColor: color || '#00F0C8', borderWidth: 1.5, borderDash: [4, 3],
+        label: { content: 'B', display: true, position: 'start',
+          backgroundColor: color || '#00F0C8', color: '#000',
+          font: {size:9, weight:'bold'}, padding: 3 }
+      };
+    }
+  });
+  (_mktData.tickers[ticker].sell_dates || []).forEach((d, i) => {
+    if (allDates.includes(d)) {
+      anns['sell_' + ticker + '_' + i] = {
+        type: 'line', scaleID: 'x', value: d,
+        borderColor: '#F43F5E', borderWidth: 1.5, borderDash: [4, 3],
+        label: { content: 'S', display: true, position: 'start',
+          backgroundColor: '#F43F5E', color: '#fff',
+          font: {size:9, weight:'bold'}, padding: 3 }
+      };
+    }
+  });
+  return anns;
+}
+
+function _chartDefaults(labels) {
+  return {
+    type: 'line',
+    data: { labels },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 500 },
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(5,8,15,0.92)',
+          borderColor: 'rgba(0,240,200,0.25)', borderWidth: 1,
+          titleColor: '#00F0C8', bodyColor: '#DDE4EF',
+          titleFont: { family: 'DM Mono', size: 11 },
+          bodyFont:  { family: 'DM Mono', size: 11 },
+          padding: 10,
+          callbacks: {
+            label: ctx => ' ' + ctx.dataset.label + ': ' + (ctx.parsed.y >= 0 ? '+' : '') + ctx.parsed.y.toFixed(2) + '%'
+          }
+        },
+        annotation: { annotations: {} }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#4A5568', font: { family: 'DM Mono', size: 9 }, maxTicksLimit: 8 },
+          grid:  { color: 'rgba(255,255,255,0.04)' },
+          border: { color: 'rgba(255,255,255,0.08)' }
+        },
+        y: {
+          ticks: { color: '#4A5568', font: { family: 'DM Mono', size: 9 },
+            callback: v => (v >= 0 ? '+' : '') + v.toFixed(1) + '%' },
+          grid:  { color: 'rgba(255,255,255,0.04)' },
+          border: { color: 'rgba(255,255,255,0.08)' }
+        }
+      }
+    }
+  };
+}
+
+function renderMarketsView() {
+  if (!_mktData) return;
+
+  const canvas = document.getElementById('mktMainChart');
+  const ctx    = canvas.getContext('2d');
+  if (_mktMainChart) { _mktMainChart.destroy(); _mktMainChart = null; }
+
+  // Union of all dates from visible tickers + spy + portfolio
+  const activeTickers = Object.keys(_mktData.tickers).filter(t => _mktActive.has(t));
+  const showSpy       = _mktActive.has('__spy__')       && (_mktData.sp500.dates || []).length > 0;
+  const showPortfolio = _mktActive.has('__portfolio__') && (_mktData.portfolio.dates || []).length > 0;
+
+  let datePool = activeTickers.flatMap(t => _mktData.tickers[t].dates);
+  if (showSpy)       datePool = datePool.concat(_mktData.sp500.dates || []);
+  if (showPortfolio) datePool = datePool.concat(_mktData.portfolio.dates || []);
+  const allDates = [...new Set(datePool)].sort();
+
+  if (allDates.length === 0) {
+    const cfg = _chartDefaults([]);
+    cfg.data.datasets = [];
+    _mktMainChart = new Chart(ctx, cfg);
+    return;
+  }
+
+  const datasets      = [];
+  let   allAnnotations = {};
+
+  // Stock / ETF tickers
+  activeTickers.forEach(ticker => {
+    const color  = _mktColorMap[ticker] || '#888';
+    const tdata  = _mktData.tickers[ticker];
+    const mapped = allDates.map(d => { const i = tdata.dates.indexOf(d); return i >= 0 ? tdata.prices[i] : null; });
+    const normed = _normalise(mapped.filter(p => p !== null));
+    let ni = 0;
+    const data = mapped.map(p => p === null ? null : (normed[ni++] ?? null));
+    datasets.push({
+      label: ticker, data, borderColor: color,
+      backgroundColor: _mkGradient(ctx, color, 380),
+      borderWidth: 1.8, pointRadius: 0, pointHoverRadius: 5,
+      fill: false, tension: 0.3, spanGaps: true,
+    });
+    Object.assign(allAnnotations, _annotationsForTicker(ticker, allDates, color));
+  });
+
+  // SPY overlay (dashed grey)
+  if (showSpy) {
+    const spyMapped = allDates.map(d => {
+      const i = _mktData.sp500.dates.indexOf(d); return i >= 0 ? _mktData.sp500.prices[i] : null;
+    });
+    const spyN = _normalise(spyMapped.filter(p => p !== null));
+    let ni = 0;
+    datasets.push({
+      label: 'S&P 500', data: spyMapped.map(p => p === null ? null : (spyN[ni++] ?? null)),
+      borderColor: '#64748B', backgroundColor: 'transparent',
+      borderWidth: 1.3, borderDash: [5,3], pointRadius: 0, fill: false, tension: 0.3, spanGaps: true,
+    });
+  }
+
+  // Portfolio overlay (purple dashed)
+  if (showPortfolio) {
+    const portDates  = _mktData.portfolio.dates  || [];
+    const portValues = _mktData.portfolio.values || [];
+    const portMapped = allDates.map(d => {
+      const i = portDates.indexOf(d); return i >= 0 ? portValues[i] : null;
+    });
+    const portN = _normalise(portMapped.filter(p => p !== null));
+    let ni = 0;
+    datasets.push({
+      label: 'Portfolio', data: portMapped.map(p => p === null ? null : (portN[ni++] ?? null)),
+      borderColor: '#A78BFA', backgroundColor: _mkGradient(ctx, '#A78BFA', 380),
+      borderWidth: 2, borderDash: [6,3], pointRadius: 0, fill: false, tension: 0.3, spanGaps: true,
+    });
+  }
+
+  const cfg = _chartDefaults(allDates);
+  cfg.data.datasets = datasets;
+  cfg.options.plugins.annotation.annotations = allAnnotations;
+  _mktMainChart = new Chart(ctx, cfg);
+}
+
+let _mktInited = false;
+function initMarketsTab() {
+  if (!_mktInited) { _mktInited = true; loadMarketData(); }
+}
+
+// ── Display Settings ─────────────────────────────────────────────────────
+const _DISP_KEY = 'mkv_display_prefs';
+
+function applyFilters() {
+  const br  = document.getElementById('slBrightness').value;
+  const co  = document.getElementById('slContrast').value;
+  const sa  = document.getElementById('slSaturate').value;
+  const bl  = document.getElementById('slBlur').value;
+  document.getElementById('valBrightness').textContent = br + '%';
+  document.getElementById('valContrast').textContent   = co + '%';
+  document.getElementById('valSaturate').textContent   = sa + '%';
+  document.getElementById('valBlur').textContent       = bl + 'px';
+  document.querySelector('.main-area').style.filter =
+    'brightness(' + br + '%) contrast(' + co + '%) saturate(' + sa + '%) blur(' + bl + 'px)';
+}
+
+function resetSlider(id, def) {
+  document.getElementById(id).value = def;
+  applyFilters();
+}
+
+function resetAllFilters() {
+  resetSlider('slBrightness', 100);
+  resetSlider('slContrast',   100);
+  resetSlider('slSaturate',   100);
+  resetSlider('slBlur',       0);
+}
+
+function saveFilters() {
+  const prefs = {
+    brightness: document.getElementById('slBrightness').value,
+    contrast:   document.getElementById('slContrast').value,
+    saturate:   document.getElementById('slSaturate').value,
+    blur:       document.getElementById('slBlur').value,
+    accent:     getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+  };
+  try { localStorage.setItem(_DISP_KEY, JSON.stringify(prefs)); } catch(e){}
+  const el = document.getElementById('filterSaved');
+  if (el) { el.style.opacity = '1'; setTimeout(() => el.style.opacity = '0', 1800); }
+}
+
+function loadSavedFilters() {
+  try {
+    const raw = localStorage.getItem(_DISP_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p.brightness) { document.getElementById('slBrightness').value = p.brightness; }
+    if (p.contrast)   { document.getElementById('slContrast').value   = p.contrast;   }
+    if (p.saturate)   { document.getElementById('slSaturate').value   = p.saturate;   }
+    if (p.blur)       { document.getElementById('slBlur').value       = p.blur;       }
+    if (p.accent)     { _applyAccent(p.accent);
+      document.getElementById('accentCustom').value = p.accent;
+      document.getElementById('accentHex').textContent = p.accent;
+    }
+    applyFilters();
+  } catch(e){}
+}
+
+function _applyAccent(color) {
+  document.documentElement.style.setProperty('--accent', color);
+  // derive dim + glow
+  document.documentElement.style.setProperty('--accent-dim', color + '1A');
+  document.documentElement.style.setProperty('--accent-glow', '0 0 24px ' + color + '2E');
+}
+
+function setAccent(color, swatchEl) {
+  _applyAccent(color);
+  document.getElementById('accentHex').textContent = color;
+  document.getElementById('accentCustom').value = color;
+  // Update swatch active state
+  document.querySelectorAll('.accent-swatch').forEach(s => s.classList.remove('active'));
+  if (swatchEl) swatchEl.classList.add('active');
+}
+
+function toggleParticles(on) {
+  const c = document.getElementById('particleCanvas');
+  if (c) c.style.display = on ? '' : 'none';
+}
+
+function toggleCounterAnim(on) {
+  window._counterAnimEnabled = on;
+}
+
+function toggleTiltEffect(on) {
+  if (!on) {
+    document.querySelectorAll('[data-tilt]').forEach(el => {
+      el.style.transform = '';
+    });
+  }
+  window._tiltEnabled = on;
+}
+
+// Run saved prefs on page load
+window.addEventListener('DOMContentLoaded', loadSavedFilters);
+
+// ── Copyright fingerprint — © 2026 Ryan Ramrao ───────────────────────────
+const __MKV__ = "MKV TradingBot v2 \u2014 \u00A9 2026 Ryan Ramrao. Proprietary software.";
+console.info("%cMKV TradingBot v2", "color:#00F0C8;font-weight:700;font-size:14px");
+console.info("%c\u00A9 2026 Ryan Ramrao \u2014 All rights reserved.", "color:#4A5568;font-size:11px");
+
+// ── Three.js floating particles ──────────────────────────────────────────
+(function initParticles() {
+  const canvas = document.getElementById('particleCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+  const COUNT = 90, MAX_DIST = 130;
+  const COLOR = '0,240,200';
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function Particle() {
+    this.x  = Math.random() * W;
+    this.y  = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.45;
+    this.vy = (Math.random() - 0.5) * 0.45;
+    this.r  = Math.random() * 1.5 + 0.6;
+    this.a  = Math.random() * 0.5 + 0.2;
+  }
+
+  Particle.prototype.update = function() {
+    this.x += this.vx; this.y += this.vy;
+    if (this.x < 0) this.x = W;
+    if (this.x > W) this.x = 0;
+    if (this.y < 0) this.y = H;
+    if (this.y > H) this.y = 0;
+  };
+
+  function init() {
+    resize();
+    particles = Array.from({length: COUNT}, () => new Particle());
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => p.update());
+    for (let i = 0; i < COUNT; i++) {
+      const a = particles[i];
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(' + COLOR + ',' + a.a + ')';
+      ctx.fill();
+      for (let j = i + 1; j < COUNT; j++) {
+        const b = particles[j];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = 'rgba(' + COLOR + ',' + (1 - dist/MAX_DIST) * 0.12 + ')';
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+
+  init();
+  draw();
+  window.addEventListener('resize', () => { resize(); });
+})();
+
+// ── 3D card tilt effect ──────────────────────────────────────────────────
+(function initTilt() {
+  function applyTilt(el) {
+    el.addEventListener('mousemove', e => {
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width  - 0.5;
+      const y = (e.clientY - r.top)  / r.height - 0.5;
+      if (window._tiltEnabled === false) return;
+      // Negative signs = inward/concave tilt (center lifts toward viewer)
+      el.style.transform = 'perspective(700px) rotateY(' + (-x * 7) + 'deg) rotateX(' + (y * 7) + 'deg)';
+      el.style.transition = 'transform 0.08s ease';
+    });
+    el.addEventListener('mouseleave', () => {
+      el.style.transform = 'perspective(700px) rotateY(0deg) rotateX(0deg)';
+      el.style.transition = 'transform 0.45s ease';
+    });
+  }
+  document.querySelectorAll('.stat-card, .panel').forEach(applyTilt);
+  const obs = new MutationObserver(() => {
+    document.querySelectorAll('.stat-card:not([data-tilt]), .panel:not([data-tilt])').forEach(el => {
+      el.setAttribute('data-tilt','1'); applyTilt(el);
+    });
+  });
+  obs.observe(document.body, {childList: true, subtree: true});
+})();
+
+// ── Animated number counter ──────────────────────────────────────────────
+function animateCounter(el, target, prefix, suffix, decimals) {
+  const start   = parseFloat(el.dataset.prev || 0);
+  const dur     = 700, step = 16;
+  const steps   = dur / step;
+  let  current  = start, inc = (target - start) / steps;
+  el.dataset.prev = target;
+  const timer = setInterval(() => {
+    current += inc;
+    const done = inc >= 0 ? current >= target : current <= target;
+    el.textContent = (prefix||'') + (done ? target : current).toFixed(decimals||0) + (suffix||'');
+    if (done) { el.textContent = (prefix||'') + target.toFixed(decimals||0) + (suffix||''); clearInterval(timer); }
+  }, step);
+}
+
+// ── Sidebar tab switch update ────────────────────────────────────────────
+const _origSwitch = switchMainTab;
+switchMainTab = function(tab) {
+  _origSwitch(tab);
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.id === 'tabBtn-' + tab);
+  });
+  const labels = {dashboard:'Dashboard', research:'Research', analytics:'Analytics', markets:'Markets', display:'Display'};
+  const lbl = document.getElementById('currentTabLabel');
+  if (lbl) lbl.textContent = labels[tab] || tab;
+  const sidebarDot = document.getElementById('sidebarDot');
+  if (sidebarDot) {
+    const mainDot = document.getElementById('statusDot');
+    sidebarDot.className = mainDot ? mainDot.className : 'status-dot stopped';
+  }
+};
+</script>
+
+<footer class="app-footer" style="margin-left:var(--sidebar-w)">
+  <span>MKV TradingBot v2 &mdash; &copy; 2026 Ryan Ramrao. All rights reserved.</span>
+  <span style="opacity:0.5">Proprietary software &mdash; unauthorised redistribution prohibited.</span>
+</footer>
+
+</div><!-- end main-area -->
+</div><!-- end app-shell -->
+</body>
+</html>
